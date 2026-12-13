@@ -3,15 +3,31 @@ import {ASCII_DEFAULTS, type AsciiSettings} from '../common/ascii.js';
 import type {FitMode} from '../common/fit-mode.js';
 import type {Logger} from '../common/log.js';
 import {UNKNOWN_STATUS, type RendererStatus} from '../common/renderer-status.js';
-import type {ShellCompat} from '../compat/index.js';
 import {RestartPolicy} from '../core/restart-policy.js';
 import {glibScheduler, Supervisor, type Spawned} from '../core/supervisor.js';
 import {ControlServer} from './control-server.js';
+import type {MonitorInfo} from '../core/monitors.js';
 
 export type HostState = 'stopped' | 'starting' | 'running' | 'failed' | 'gave-up';
 
+/** Minimal compat interface for RendererHost (replaces ShellCompat). */
+export interface RendererCompat {
+    missingApis(): string[];
+    monitors(): MonitorInfo[];
+    primaryMonitorIndex(): number;
+    isLocked(): boolean;
+    spawnRenderer(argv: string[]): Spawned;
+    watchMonitors(cb: () => void): void;
+    watchWindows(cb: (windows: any[]) => void): void;
+    watchOverview(cb: (visible: boolean) => void): void;
+    liveOverviewSupported(): boolean;
+    setLiveOverview(mode: {rounded: boolean} | null): void;
+    addPanelButton(actions: any, placement: any): any;
+    destroy(): void;
+}
+
 export interface RendererHostOptions {
-    compat: ShellCompat;
+    compat: RendererCompat;
     rendererMain: string;
     runtimeDir: string;
     log: Logger;
@@ -20,7 +36,7 @@ export interface RendererHostOptions {
 
 /** Supervises the renderer process and its private control server (one server per spawn). */
 export class RendererHost {
-    private readonly compat: ShellCompat;
+    private readonly compat: RendererCompat;
     private readonly rendererMain: string;
     private readonly runtimeDir: string;
     private readonly log: Logger;

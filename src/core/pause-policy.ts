@@ -50,6 +50,7 @@ export class PlaybackPolicy {
     private lowBattery = false;
     private powerSaver = false;
     private manual = false;
+    private locked = false;
     private covered = new Set<number>();
     private readonly last = new Map<number, boolean>();
 
@@ -113,8 +114,16 @@ export class PlaybackPolicy {
         this.flush();
     }
 
+    /** Lock screen pause: stops every monitor until cleared. */
+    setLocked(locked: boolean): void {
+        this.locked = locked;
+        this.flush();
+    }
+
     playing(monitor: number): boolean {
         if (this.manual)
+            return false;
+        if (this.locked)
             return false;
         if (this.prefs.inOverview && this.overview)
             return false;

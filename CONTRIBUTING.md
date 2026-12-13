@@ -4,9 +4,32 @@ Thanks for your interest. This guide covers the development setup, the checks ev
 conventions of the project. Read [`docs/architecture.md`](docs/architecture.md) before changing how things fit
 together, and the section of [`docs/pitfalls.md`](docs/pitfalls.md) for the area you are touching.
 
-## Golden rule: never test on your real session
+## Hyprland port (the current build)
 
-Mabel runs inside gnome-shell. A broken build can freeze your desktop or leave your wallpaper changed. Develop and
+The active product is the **Hyprland port**: a user daemon (`src/daemon/`), Hyprland integration (`src/hyprland/`)
+and the GTK4 layer-shell renderer (`src/renderer/`). The GNOME Shell extension sections below describe the legacy
+build, kept as reference.
+
+Build and install on a real Hyprland session:
+
+```sh
+npx tsc -p tsconfig.hyprland.json   # typecheck + compile to build/hyprland/
+tools/build-hyprland.sh             # compile (same as above, script form)
+tools/install-hyprland.sh           # install to ~/.local + wrappers + schema + systemd unit
+gjs -m test-window-covers.js        # unit checks for the window-coverage logic
+systemctl --user restart mabel      # apply an installed change
+journalctl --user -u mabel -f       # logs (add G_MESSAGES_DEBUG=all for debug lines)
+```
+
+There is no sandbox for the Hyprland port yet: it runs on your **real session**. That is safer than it sounds (the
+renderer is a separate process on a layer-shell surface, and the daemon only talks IPC), but a bad build can leave
+a black wallpaper — `mabel quit` (or `systemctl --user stop mabel`) restores hyprpaper's wallpaper. Test pause
+behavior by driving real windows: tile, float, fullscreen, and watch `mabel status --json` or the renderer's CPU.
+
+## Legacy: GNOME Shell build
+
+Mabel (the legacy extension) runs inside gnome-shell. A broken build can freeze your desktop or leave your wallpaper
+changed. Develop and
 test in the **isolated nested Shell** (`tools/devkit.sh`, `tools/shell-test.sh`): its dconf, extensions and cache
 live in `.sandbox/` and it runs under its own `dbus-run-session`. Setting `XDG_CONFIG_HOME` alone does **not**
 isolate gsettings or `gnome-extensions` from your session.
@@ -95,7 +118,8 @@ the language is chosen.
 - Identifiers and code comments in English. Comments explain **why**, not what.
 - `core/` and the renderer logic are developed test-first. Shell behavior is covered by scenarios in
   `tests/shell/probe/`.
-- Keep the [invariants](docs/architecture.md#invariants). In particular: nothing decodes media inside gnome-shell,
-  and `disable()` cleans up everything.
+- Keep the [invariants](docs/architecture.md#invariants). In particular: nothing decodes media inside gnome-shell
+  (legacy) or the daemon (Hyprland — decoding lives in the renderer process only),
+  and `disable()`/`dispose()` cleans up everything.
 - Small commits in the Conventional Commits style (`feat:`, `fix:`, `docs:`, `test:`…).
 - License: GPL-2.0-or-later. By contributing you agree that your contribution is licensed under it.

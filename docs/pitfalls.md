@@ -45,7 +45,41 @@ add a new one in the same commit that works around it.
 - `wl-copy`/`wl-paste` create a short-lived Wayland window that takes focus for ~10 ms. It counts as
   `window-created` and as a focus change.
 
+## Hyprland port
+
+Traps found while porting Mabel from GNOME Shell to Hyprland (daemon + gtk4-layer-shell renderer). All verified live
+on Hyprland with gjs 1.88.
+
+- `gjs -m` with `GLib.MainLoop`: calling `loop.run()` inside an async continuation (`await ...` microtask) means
+  **promise jobs never drain again** — every `.then()` in the process stalls. Start the loop at top level and kick
+  async work from `GLib.idle_add`.
+- `new Gio.Subprocess({argv})` (constructor form) is broken in gjs 1.88: spawns are unreliable and `wait_async`
+  reports wrong exit statuses (a failing process reports 0). Use `Gio.SubprocessLauncher` + `spawnv(argv)`.
+- `Gio.SocketConnection` has no public constructor: get one with
+  `socket.connection_factory_create_connection()`.
+- `Gio.DBusProxy.call` is not promisified in GJS ("At least 6 arguments required"): use `call_sync` with the full
+  five arguments, and pass a session id to `logind GetSession` (from `XDG_SESSION_ID`) or logind denies access.
+- `connection.close()` needs the cancellable argument: `.close(null)`.
+- **gtk4-layer-shell must be preloaded**: if the extension library links after libwayland, every
+  `init_for_window` silently fails ("GtkWindow is not a layer surface"). Fix without recompiling:
+  `LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so.0` (the `mabel-daemon` wrapper does this).
+- Hyprland socket2 event names differ from the intuitive ones: floating a window emits **`changefloatingmode`**,
+  not `windowfloating` (which does not exist); fullscreen emits `fullscreen`; there is **no event at all** for
+  moving/resizing a floating window — poll periodically if you need its geometry.
+- Hyprland's client `fullscreen` field (0/1/2) **stays set after `togglefloating`**: a floating window can still
+  report `fullscreen: 1/2`. Never trust it alone; check geometry or the floating flag.
+- The daemon's pause policy only sends state for monitors it has seen: seed the monitor set at startup, or
+  `flush()` iterates an empty map and no pause ever reaches the renderer (this cost a full debugging session).
+- `Gtk.Display.get_monitor()` does not exist in GTK 4: use `display.get_monitors().get_item(i)`.
+- CLI/waybar-facing output must use `print()`/`printerr()`, not `console.log()`: the latter prefixes every line
+  with `Gjs-Console-Message:` and breaks JSON consumers.
+- An `Adw.Application` whose window is never registered (`app.add_window()`) exits its main loop immediately after
+  `activate` — the window flashes and the process quits with status 0, with no error anywhere.
+
 ## GNOME Shell 51
+
+> Legacy build section — applies to the GNOME Shell extension (not built in this branch), kept because the
+> renderer and policy code was born here.
 
 - `Clutter.get_default_backend()` is gone; use `global.stage.context.get_backend().get_default_seat()`.
 - Blanking the screen on idle also disables extensions: `screenShield.activate()` pushes `unlock-dialog` even with

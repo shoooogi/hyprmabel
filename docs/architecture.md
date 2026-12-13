@@ -1,9 +1,17 @@
 # Architecture
 
-Mabel plays a video as the GNOME Shell desktop background. This document describes how it works today: the
+> **Note (Hyprland port).** Mabel now runs on **Hyprland** as a user daemon (`src/daemon/`) plus a GTK4
+> layer-shell renderer (`src/renderer/`), with Hyprland-specific code in `src/hyprland/`. The daemon watches
+> Hyprland IPC (`hyprctl -j`, socket2), applies the pause policies, and supervises the renderer, which draws into
+> a background layer-shell surface. The GNOME-specific description below is kept as the reference for the legacy
+> GNOME Shell build and for the design decisions (process split, pause policy, ASCII pipeline) that the Hyprland
+> port reuses.
+
+Mabel plays a video as the desktop background. This document describes the original GNOME Shell design: the
 processes, the layers of the code, the rules that keep it safe, and how its performance is judged.
 
-Target: GNOME Shell 51 on Wayland (GJS 1.90, GTK 4, GStreamer 1.28).
+Original target: GNOME Shell 51 on Wayland (GJS 1.90, GTK 4, GStreamer 1.28). Current target: Hyprland on Wayland
+(daemon + renderer, same GJS/GTK/GStreamer stack).
 
 ## Overview
 

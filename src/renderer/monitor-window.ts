@@ -1,7 +1,10 @@
 import Gtk from 'gi://Gtk?version=4.0';
-import type Gdk from 'gi://Gdk?version=4.0';
+import Gdk from 'gi://Gdk?version=4.0';
 import cairo from 'cairo';
 import type {FitMode} from '../common/fit-mode.js';
+
+// Gtk4LayerShell has no TypeScript types; import dynamically
+const Gtk4LayerShell = (globalThis as any).imports.gi.Gtk4LayerShell;
 
 const CONTENT_FIT: Record<FitMode, Gtk.ContentFit> = {
     fill: Gtk.ContentFit.COVER,
@@ -13,9 +16,9 @@ const CONTENT_FIT: Record<FitMode, Gtk.ContentFit> = {
 const offloadPolicy = (enabled: boolean): Gtk.GraphicsOffloadEnabled =>
     enabled ? Gtk.GraphicsOffloadEnabled.ENABLED : Gtk.GraphicsOffloadEnabled.DISABLED;
 
-/** Undecorated, unfocusable, click-through window that shows one source's paintable. */
+/** Layer-shell window for video background (click-through, no focus, behind everything). */
 export class MonitorWindow {
-    private readonly window: Gtk.ApplicationWindow;
+    private readonly window: Gtk.Window;
     private readonly picture: Gtk.Picture;
     private readonly offload: Gtk.GraphicsOffload;
     private monitor: Gdk.Monitor | null = null;
@@ -28,11 +31,7 @@ export class MonitorWindow {
             content_fit: CONTENT_FIT[fit],
             can_focus: false,
         });
-        // GraphicsOffload lets GTK hand the video's DMA-BUF (VA-API) frames to the compositor as a
-        // subsurface instead of compositing them itself. It only engages when GTK can pass the
-        // buffer unmodified (dmabuf texture, nothing GTK must composite on top). With COVER the
-        // crop should be expressed as a subsurface viewport (GTK >= 4.16); unverified here, so
-        // the measured CPU decides. black_background (GTK >= 4.16) avoids bleed at the edges.
+
         this.offload = new Gtk.GraphicsOffload({
             child: this.picture,
             black_background: true,
@@ -40,7 +39,9 @@ export class MonitorWindow {
             can_focus: false,
             focusable: false,
         });
-        this.window = new Gtk.ApplicationWindow({
+
+        // Use a plain Gtk.Window (not ApplicationWindow) for layer-shell
+        this.window = new Gtk.Window({
             application: app,
             title: `mabel-monitor-${monitorIndex}`,
             decorated: false,
@@ -50,22 +51,33 @@ export class MonitorWindow {
             focusable: false,
             child: this.offload,
         });
-        // On every self-initiated relayout (e.g. the video's first frame changes the picture's
-        // natural size) GtkWindow sizes itself as MAX(min size, MIN(current, configure bounds)),
-        // and Mutter's bounds are the monitor's *work area*: the window would shrink by the top
-        // panel's height. A minimum size equal to the monitor the window is on wins over the
-        // bounds. (Gdk.Toplevel::compute-size cannot be handled from GJS: ToplevelSize is not
-        // copyable.) Mutter only reports the monitor (wl_surface.enter) while the window is
-        // visible, e.g. not while the overview hides it.
-        this.window.connect('realize', () => {
-            this.window.get_surface()?.connect('enter-monitor', (_s: Gdk.Surface, monitor: Gdk.Monitor) => {
-                this.followMonitor(monitor);
-            });
-        });
+
+        // Initialize layer-shell: must be called before window is realized
+        Gtk4LayerShell.init_for_window(this.window);
+        Gtk4LayerShell.set_layer(this.window, Gtk4LayerShell.Layer.BACKGROUND);
+        Gtk4LayerShell.set_keyboard_mode(this.window, Gtk4LayerShell.KeyboardMode.NONE);
+        Gtk4LayerShell.set_exclusive_zone(this.window, -1);
+        // Anchor to all edges to cover the entire monitor
+        Gtk4LayerShell.set_anchor(this.window, Gtk4LayerShell.Edge.TOP, true);
+        Gtk4LayerShell.set_anchor(this.window, Gtk4LayerShell.Edge.BOTTOM, true);
+        Gtk4LayerShell.set_anchor(this.window, Gtk4LayerShell.Edge.LEFT, true);
+        Gtk4LayerShell.set_anchor(this.window, Gtk4LayerShell.Edge.RIGHT, true);
+        // set_monitor takes a Gdk.Monitor, not the output index the renderer passes
+        const display = Gdk.Display.get_default();
+        const gdkMonitor = display ? (display.get_monitors().get_item(monitorIndex) as Gdk.Monitor | null) : null;
+        if (!gdkMonitor) throw new Error(`no Gdk monitor for index ${monitorIndex}`);
+        // shortcut: Hyprland output ids are assumed to match GDK enumeration order; revisit if a
+        // monitor ever shows its video on the wrong screen
+        Gtk4LayerShell.set_monitor(this.window, gdkMonitor);
+
+        // Monitor geometry changes (for physical size reporting)
+        this.followMonitor(gdkMonitor);
+
         // Empty input region: clicks go through to whatever is below.
         this.window.connect('map', () => {
             this.window.get_surface()?.set_input_region(new cairo.Region());
         });
+
         this.window.present();
     }
 

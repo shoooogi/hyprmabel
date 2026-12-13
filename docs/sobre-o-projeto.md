@@ -10,8 +10,8 @@ resposta confiante está errada.
 
 O objetivo deste trabalho é montar o rascunho de um curso de capacitação para a equipe da liga acadêmica de que
 participo. Para que o curso ensine a conduzir o agente, e não só a usá-lo, decidi testar primeiro num campo que eu
-domino, a programação, e com um problema real que me interessava: trazer wallpapers animados para o GNOME, de um
-jeito leve e estável.
+domino, a programação, e com um problema real que me interessava: trazer wallpapers animados para o Hyprland (o
+projeto começou como extensão do GNOME Shell e depois foi portado), de um jeito leve e estável.
 
 O resultado é esta extensão. Ela foi construída com o agente do começo ao fim, passando por design, plano de
 implementação, testes, revisão e medições na sessão real.
