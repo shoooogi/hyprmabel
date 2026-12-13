@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.mabel.WindowPauseMode">
+    <value nick="never" value="0"/>
+    <value nick="fullscreen" value="1"/>
+    <value nick="maximized" value="2"/>
+    <value nick="focused" value="3"/>
+  </enum>
+  <enum id="org.mabel.FitMode">
+    <value nick="fill" value="0"/>
+    <value nick="fit" value="1"/>
+    <value nick="stretch" value="2"/>
+    <value nick="original" value="3"/>
+  </enum>
+  <enum id="org.mabel.BatteryPauseMode">
+    <value nick="always" value="0"/>
+    <value nick="below" value="1"/>
+  </enum>
+  <enum id="org.mabel.ResumeMode">
+    <value nick="continue" value="0"/>
+    <value nick="restart" value="1"/>
+  </enum>
+  <schema id="org.mabel" path="/org/mabel/">
+    <key name="video-uri" type="s">
+      <default>''</default>
+      <summary>URI of the background video</summary>
+    </key>
+    <key name="monitor-videos" type="a{ss}">
+      <default>{}</default>
+      <summary>Video of each monitor by its stable physical ID ('none' = no video; absent = the main video)</summary>
+    </key>
+    <key name="pause-on-windows" enum="org.mabel.WindowPauseMode">
+      <default>'maximized'</default>
+      <summary>When windows pause the video (never, fullscreen, maximized or focused)</summary>
+    </key>
+    <key name="pause-in-overview" type="b">
+      <default>false</default>
+      <summary>Pause the video in the overview (not applicable on Hyprland, kept for compatibility)</summary>
+    </key>
+    <key name="overview-rounded-corners" type="b">
+      <default>true</default>
+      <summary>Whether to round the corners of the video in overview mode (Hyprland only)</summary>
+    </key>
+    <key name="graphics-offload" type="b">
+      <default>true</default>
+      <summary>Let the compositor show the video frames directly (less CPU; may stutter briefly on overlay)</summary>
+    </key>
+    <key name="pause-on-battery" type="b">
+      <default>true</default>
+      <summary>Pause the video when the computer runs on battery</summary>
+    </key>
+    <key name="ascii-mode" type="b">
+      <default>false</default>
+      <summary>Draw the video as text characters (ASCII mode)</summary>
+    </key>
+    <key name="ascii-cell-size" type="i">
+      <range min="6" max="32"/>
+      <default>10</default>
+      <summary>Height of each character cell in ASCII mode, in physical pixels (the width is 0.6 of it)</summary>
+    </key>
+    <key name="ascii-glow" type="i">
+      <range min="0" max="100"/>
+      <default>50</default>
+      <summary>Strength of the glow around bright areas in ASCII mode (0 = no glow)</summary>
+    </key>
+    <key name="ascii-dark-characters" type="b">
+      <default>false</default>
+      <summary>Draw faint characters in the dark areas in ASCII mode</summary>
+    </key>
+    <key name="fit-mode" enum="org.mabel.FitMode">
+      <default>'fill'</default>
+      <summary>How the video fills the screen (fill, fit, stretch or original size)</summary>
+    </key>
+    <key name="renderer-status" type="a{ss}">
+      <default>{}</default>
+      <summary>Last state reported by the renderer (decoder, errors)</summary>
+    </key>
+    <key name="battery-pause-mode" enum="org.mabel.BatteryPauseMode">
+      <default>'always'</default>
+      <summary>On battery, pause always or only below a charge level</summary>
+    </key>
+    <key name="battery-threshold" type="i">
+      <range min="5" max="95"/>
+      <default>20</default>
+      <summary>Battery level (%) below which the video pauses</summary>
+    </key>
+    <key name="pause-on-power-saver" type="b">
+      <default>true</default>
+      <summary>Pause the video when the power saver mode is on</summary>
+    </key>
+    <key name="resume-mode" enum="org.mabel.ResumeMode">
+      <default>'continue'</default>
+      <summary>After a pause, go on from where it stopped or start over</summary>
+    </key>
+    <key name="restart-after-minutes" type="i">
+      <range min="1" max="120"/>
+      <default>5</default>
+      <summary>Minutes of pause after which the video starts over</summary>
+    </key>
+    <key name="sound-enabled" type="b">
+      <default>false</default>
+      <summary>Play the video's sound</summary>
+    </key>
+    <key name="sound-volume" type="i">
+      <range min="0" max="100"/>
+      <default>50</default>
+      <summary>Volume of the video's sound (%)</summary>
+    </key>
+    <key name="mute-with-other-audio" type="b">
+      <default>true</default>
+      <summary>Mute the video while another app plays sound</summary>
+    </key>
+    <key name="mute-in-overview" type="b">
+      <default>false</default>
+      <summary>Mute the video while the overview is open (not applicable on Hyprland)</summary>
+    </key>
+    <key name="sound-at-session-start" type="b">
+      <default>false</default>
+      <summary>Keep the sound on when Mabel starts (login, unlock)</summary>
+    </key>
+    <key name="language" type="s">
+      <default>''</default>
+      <summary>Interface language code (e.g. pt_BR; en = English); empty follows the system</summary>
+    </key>
+  </schema>
+</schemalist>
