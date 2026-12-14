@@ -5,7 +5,7 @@ import {startPrivateBus, ownFakePlayer} from '../fixtures/private-bus.js';
 import {watchOtherAudio} from '../../src/media/other-audio.js';
 import type {Logger} from '../../src/common/log.js';
 
-const log: Logger = {info: () => {}, warn: () => {}, error: () => {}};
+const log: Logger = {debug: () => {}, info: () => {}, warn: () => {}, error: () => {}};
 const P1 = 'org.mpris.MediaPlayer2.one';
 const P2 = 'org.mpris.MediaPlayer2.two';
 

@@ -6,7 +6,7 @@ import {startFakeService} from './fake-dbus.js';
 
 const XML = '<node><interface name="org.freedesktop.UPower"><property name="OnBattery" type="b" access="read"/></interface></node>';
 const PATH = '/org/freedesktop/UPower';
-const quiet = {info: () => {}, warn: () => {}, error: () => {}};
+const quiet = {debug: () => {}, info: () => {}, warn: () => {}, error: () => {}};
 
 interface FakeUPower {
     client: Gio.DBusConnection;

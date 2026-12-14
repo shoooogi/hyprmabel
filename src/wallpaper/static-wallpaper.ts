@@ -16,7 +16,8 @@ const isSpan = (req: FrameRequest | SpanFrameRequest): req is SpanFrameRequest =
 /** The helper's argv after `gjs -m <helperMain>`. */
 export function helperArgs(req: FrameRequest | SpanFrameRequest, outDir: string): string[] {
     const ascii = req.ascii
-        ? ['--ascii', `${req.ascii.cellPx},${req.ascii.glow},${req.ascii.darkCharacters ? 1 : 0}`] : [];
+        ? ['--ascii', `${req.ascii.cellPx},${req.ascii.glow},${req.ascii.darkCharacters ? 1 : 0},` +
+            `${req.ascii.colorMask},${req.ascii.bgColor}`] : [];
     if (!isSpan(req)) {
         return ['--uri', req.videoUri, '--width', String(req.width), '--height', String(req.height), '--fit', req.fit,
             ...ascii, '--out-dir', outDir];

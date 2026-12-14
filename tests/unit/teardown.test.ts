@@ -4,7 +4,7 @@ import {runTeardown} from '../../src/core/teardown.js';
 test('a throwing step is logged and later steps still run, in order', () => {
     const calls: string[] = [];
     const errors: string[] = [];
-    const log = {info: () => {}, warn: () => {}, error: (m: string) => { errors.push(m); }};
+    const log = {debug: () => {}, info: () => {}, warn: () => {}, error: (m: string) => { errors.push(m); }};
     runTeardown([
         ['host', () => { calls.push('host'); throw new Error('boom'); }],
         ['wallpaper', () => { calls.push('wallpaper'); }],

@@ -370,7 +370,8 @@ export class MabelDaemon {
         // ASCII settings (debounced)
         let appliedCell = s.get_int('ascii-cell-size');
         const applyAscii = (): void => this.host?.setAscii(s.get_boolean('ascii-mode'),
-            {...normalizeAscii(appliedCell, s.get_int('ascii-glow'), s.get_boolean('ascii-dark-characters'))});
+            {...normalizeAscii(appliedCell, s.get_int('ascii-glow'), s.get_boolean('ascii-dark-characters'),
+                s.get_int('ascii-color-mask'), s.get_uint('ascii-background-color') as number)});
         const asciiFrame = (): void => {
             const uri = s.get_string('video-uri');
             if (uri !== '') this.updateStillFrame(uri);
@@ -390,10 +391,11 @@ export class MabelDaemon {
             appliedCell = s.get_int('ascii-cell-size');
             applyAscii();
         }));
-        for (const key of ['ascii-cell-size', 'ascii-glow', 'ascii-dark-characters']) {
+        for (const key of ['ascii-cell-size', 'ascii-glow', 'ascii-dark-characters', 'ascii-color-mask',
+            'ascii-background-color']) {
             s.connect(`changed::${key}`, () => frameDebounce.call(asciiFrame));
         }
-        for (const key of ['ascii-glow', 'ascii-dark-characters']) {
+        for (const key of ['ascii-glow', 'ascii-dark-characters', 'ascii-color-mask', 'ascii-background-color']) {
             s.connect(`changed::${key}`, applyAscii);
         }
         applyAscii();
@@ -465,23 +467,26 @@ export class MabelDaemon {
         const fit = parseFitMode(this.settings!.get_string('fit-mode'));
         const monitors = this.monitorManager.getMonitors();
         const plan = stillPlan(monitors, this.currentOutputs(), uri);
+        const ascii = this.asciiSettings();
         if (plan.kind === 'span') {
-            return {canvasW: plan.canvasW, canvasH: plan.canvasH, regions: plan.regions, fallbackUri: uri, fit,
-                ascii: this.settings!.get_boolean('ascii-mode') ? normalizeAscii(
-                    this.settings!.get_int('ascii-cell-size'),
-                    this.settings!.get_int('ascii-glow'),
-                    this.settings!.get_boolean('ascii-dark-characters')
-                ) : null};
+            return {canvasW: plan.canvasW, canvasH: plan.canvasH, regions: plan.regions, fallbackUri: uri, fit, ascii};
         }
         const primary = monitors.find(m => m.index === this.monitorManager!.primaryMonitorIndex());
         if (!primary) return null;
         return {videoUri: plan.uri, width: Math.round(primary.width * primary.scale),
-            height: Math.round(primary.height * primary.scale), fit,
-            ascii: this.settings!.get_boolean('ascii-mode') ? normalizeAscii(
-                this.settings!.get_int('ascii-cell-size'),
-                this.settings!.get_int('ascii-glow'),
-                this.settings!.get_boolean('ascii-dark-characters')
-            ) : null};
+            height: Math.round(primary.height * primary.scale), fit, ascii};
+    }
+
+    /** Current ASCII settings, or null when the mode is off (for still-frame requests). */
+    private asciiSettings() {
+        const s = this.settings!;
+        return s.get_boolean('ascii-mode') ? normalizeAscii(
+            s.get_int('ascii-cell-size'),
+            s.get_int('ascii-glow'),
+            s.get_boolean('ascii-dark-characters'),
+            s.get_int('ascii-color-mask'),
+            s.get_uint('ascii-background-color') as number
+        ) : null;
     }
 
     private computeLockResume(): Map<number, number> | undefined {

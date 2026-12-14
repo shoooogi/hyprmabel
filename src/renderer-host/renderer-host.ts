@@ -170,7 +170,8 @@ export class RendererHost {
     }
 
     private sendAscii(server: ControlServer | null): void {
-        server?.setAscii(this.asciiEnabled, this.ascii.cellPx, this.ascii.glow, this.ascii.darkCharacters);
+        server?.setAscii(this.asciiEnabled, this.ascii.cellPx, this.ascii.glow, this.ascii.darkCharacters,
+            this.ascii.colorMask, this.ascii.bgColor);
     }
 
     /** Which monitor plays the sound (-1 = none) and at what volume (0..1); remembered across restarts. */

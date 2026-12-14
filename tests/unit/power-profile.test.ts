@@ -6,7 +6,7 @@ import {startFakeService, settle} from './fake-dbus.js';
 const IFACE = 'org.freedesktop.UPower.PowerProfiles';
 const XML = `<node><interface name="${IFACE}"><property name="ActiveProfile" type="s" access="read"/></interface></node>`;
 const PATH = '/org/freedesktop/UPower/PowerProfiles';
-const quiet = {info: () => {}, warn: () => {}, error: () => {}};
+const quiet = {debug: () => {}, info: () => {}, warn: () => {}, error: () => {}};
 const s = (v: string): GLib.Variant => GLib.Variant.new_string(v);
 
 test('power-profile: power-saver is true, balanced is false, unknown is false', async () => {

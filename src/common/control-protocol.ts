@@ -30,6 +30,8 @@ export const INTERFACE_XML = `
       <arg type="i" name="cellPx" direction="in"/>
       <arg type="i" name="glow" direction="in"/>
       <arg type="b" name="darkCharacters" direction="in"/>
+      <arg type="i" name="colorMask" direction="in"/>
+      <arg type="u" name="bgColor" direction="in"/>
     </method>
     <method name="Quit"/>
     <signal name="Ready"/>

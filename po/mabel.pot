@@ -381,3 +381,33 @@ msgstr ""
 
 msgid "Couldn't read the logs"
 msgstr ""
+
+msgid "Mabel Preferences"
+msgstr ""
+
+msgid "Only turn distinct colors into characters"
+msgstr ""
+
+msgid "Areas matching the background color keep the plain picture; pick the color from the video"
+msgstr ""
+
+msgid "Sensitivity"
+msgstr ""
+
+msgid "Subtle"
+msgstr ""
+
+msgid "Everything but the background"
+msgstr ""
+
+msgid "Background color (hex, e.g. 1a2b3c)"
+msgstr ""
+
+msgid "The video may stutter for an instant when overlays open"
+msgstr ""
+
+msgid "Power mode in the system settings"
+msgstr ""
+
+msgid "Mabel Ain't Boring Everyday Look: animated video wallpapers for Hyprland."
+msgstr ""

@@ -15,6 +15,10 @@ uniform float cellw;
 uniform float cellh;
 uniform float bloom;
 uniform float dark;
+uniform float mask;   // 0 = off; else cells within (1-mask) of bgColor are drawn as plain color
+uniform float bgr;    // background color the mask compares against (0..1 RGB)
+uniform float bgg;
+uniform float bgb;
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 tintOf(vec3 col) { return col / max(max(col.r, max(col.g, col.b)), 0.05); }
@@ -142,6 +146,24 @@ void main() {
     bool large = cellh >= 16.0;
     vec2 bitmap = large ? vec2(12.0, 20.0) : vec2(6.0, 10.0);
     vec2 k = floor((px - cell * cs) / cs * bitmap);
+
+    // Background-color mask: cells whose color is close to the static background keep the plain
+    // picture (the cell color itself), so only the subject becomes characters. mask = 0 disables.
+    // cutoff grows with the slider so higher settings swallow more of the background noise.
+    if (mask > 0.0) {
+        float dc = distance(col, vec3(bgr, bgg, bgb));
+        if (dc < 1.0 - mask) {
+            vec3 bgc = col;
+            // A hint of halo survives so the masked area is not dead flat next to glowing glyphs.
+            vec2 hp0 = clamp(px / cs, vec2(0.5), grid - 0.5) / grid;
+            vec3 halo0 = texture2D(tex, vec2(0.5 + hp0.x * 0.5, hp0.y)).rgb * bloom;
+            bgc += halo0;
+            bgc = (1.0 - exp(-bgc * 1.4)) / (1.0 - exp(-1.4));
+            gl_FragColor = vec4(bgc, 1.0);
+            return;
+        }
+    }
+
     float cov = coverage(idx, k, large);
     vec3 ch = tintOf(col) * (0.18 * dark + (1.13 - 0.18 * dark) * pow(g, 0.8 + 0.6 * (1.0 - dark))) * cov;
 

@@ -67,6 +67,15 @@
       <default>false</default>
       <summary>Draw faint characters in the dark areas in ASCII mode</summary>
     </key>
+    <key name="ascii-color-mask" type="i">
+      <range min="0" max="100"/>
+      <default>0</default>
+      <summary>Strength of the ASCII background-color mask (0 = whole video becomes characters)</summary>
+    </key>
+    <key name="ascii-background-color" type="u">
+      <default>0</default>
+      <summary>Background color the ASCII color mask compares against, as 0xRRGGBB</summary>
+    </key>
     <key name="fit-mode" enum="org.mabel.FitMode">
       <default>'fill'</default>
       <summary>How the video fills the screen (fill, fit, stretch or original size)</summary>

@@ -6,7 +6,7 @@ import {connectControl, type RendererControl} from '../../src/renderer/control-s
 import {ControlServer, parseAudioTrackSignal, parseDecoderSignal, parseEffectFailedSignal, parseOutputFailedSignal, parsePositionSignal, type RendererEvents} from '../../src/renderer-host/control-server.js';
 
 const ownPid = new Gio.Credentials().get_unix_pid();
-const quiet = {info: () => {}, warn: () => {}, error: () => {}};
+const quiet = {debug: () => {}, info: () => {}, warn: () => {}, error: () => {}};
 const noEvents: RendererEvents = {onReady: () => {}, onFailed: () => {}, onOutputFailed: () => {}, onEffectFailed: () => {},
     onDecoder: () => {},
     onPosition: () => {}, onAudioTrack: () => {}};
@@ -19,7 +19,7 @@ function recorder(calls: unknown[]): RendererControl {
         setMuted: m => calls.push(['setMuted', m]),
         setFitMode: m => calls.push(['setFitMode', m]),
         setOffload: e => calls.push(['setOffload', e]),
-        setAscii: (e, c, g, d) => calls.push(['setAscii', e, c, g, d]),
+        setAscii: (e, c, g, d, mask, bg) => calls.push(['setAscii', e, c, g, d, mask, bg]),
         seekStart: m => calls.push(['seekStart', m]),
         quit: () => calls.push(['quit']),
     };
@@ -290,9 +290,9 @@ test('SetAscii reaches the renderer control', async () => {
     server.expectPeer(ownPid);
     const svc = await connectControl(server.address, recorder(calls), () => {});
     await waitFor(() => server.connected, 2000);
-    server.setAscii(true, 12, 40, false);
+    server.setAscii(true, 12, 40, false, 60, 0xA1B2C3);
     await waitFor(() => calls.length === 1, 2000);
-    assertEqual(calls, [['setAscii', true, 12, 40, false]]);
+    assertEqual(calls, [['setAscii', true, 12, 40, false, 60, 0xA1B2C3]]);
     svc.close();
     server.close();
 });

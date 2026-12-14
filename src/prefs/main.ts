@@ -151,6 +151,26 @@ function videoPage(settings: Gio.Settings, handlers: number[], narrow: Array<(bp
     const darkCharacters = new Adw.SwitchRow({title: _('Characters in dark areas'), subtitle: _('When off, dark areas stay black')});
     ascii.add_row(darkCharacters);
     settings.bind('ascii-dark-characters', darkCharacters, 'active', Gio.SettingsBindFlags.DEFAULT);
+    const colorMask = new Adw.ExpanderRow({title: _('Only turn distinct colors into characters'),
+        subtitle: _('Areas matching the background color keep the plain picture; pick the color from the video')});
+    ascii.add_row(colorMask);
+    settings.bind('ascii-color-mask', colorMask, 'enable-expansion', Gio.SettingsBindFlags.DEFAULT);
+    colorMask.add_row(adaptiveRow(_('Sensitivity'), endLabeledSlider(settings, 'ascii-color-mask', 1, 100,
+        _('Subtle'), _('Everything but the background')), narrow).row);
+    const bgEntry = new Adw.EntryRow({title: _('Background color (hex, e.g. 1a2b3c)')});
+    colorMask.add_row(bgEntry);
+    // shortcut: hex text entry instead of a color picker; upgrade if users ask for an eyedropper
+    const syncEntry = (): void => {
+        const v = settings.get_uint('ascii-background-color');
+        bgEntry.text = v.toString(16).padStart(6, '0');
+    };
+    const applyEntry = (): void => {
+        const m = /^([0-9a-fA-F]{1,6})$/.exec(bgEntry.text.trim());
+        if (m) settings.set_uint('ascii-background-color', parseInt(m[1], 16));
+    };
+    bgEntry.connect('apply', applyEntry);
+    settings.connect('changed::ascii-background-color', syncEntry);
+    syncEntry();
 
     const sound = new Adw.PreferencesGroup({title: _('Sound')});
     page.add(sound);

@@ -9,7 +9,7 @@ import {MissingElementError, type AsciiTarget, type SourceEvents} from '../../sr
 
 const clipUri = Gio.File.new_for_path(makeGlClip('ascii-src.webm', 300, 64, 48, 'ball')).get_uri();
 const target = (glow = 50): AsciiTarget =>
-    ({settings: {cellPx: 8, glow, darkCharacters: true}, monitorW: 128, monitorH: 96, fit: 'stretch'});
+    ({settings: {cellPx: 8, glow, darkCharacters: true, colorMask: 0, bgColor: 0}, monitorW: 128, monitorH: 96, fit: 'stretch'});
 const fakeSink = (): Gst.Element => {
     const sink = Gst.ElementFactory.make('fakesink', null)!;
     sink.set_property('sync', true);
@@ -129,7 +129,7 @@ test('cell size change while playing reloads at the same position and keeps play
     s.load(clipUri);
     s.play();
     await waitFor(() => outSize(s) === '128x96' && positionMs(s) > 300, 5000);
-    const bigger: AsciiTarget = {...target(), settings: {cellPx: 16, glow: 50, darkCharacters: true}};
+    const bigger: AsciiTarget = {...target(), settings: {cellPx: 16, glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0}};
     await wait(400); // the position fallback must not be a stale query from before this point
     const atChange = positionMs(s);
     s.setAscii(bigger);
@@ -229,8 +229,8 @@ test('two cell size changes in a row size the chain for the last one', async () 
     s.load(clipUri);
     s.play();
     await waitFor(() => outSize(s) === '128x96' && positionMs(s) > 200, 5000);
-    s.setAscii({...target(), settings: {cellPx: 16, glow: 50, darkCharacters: true}});
-    s.setAscii({...target(), settings: {cellPx: 12, glow: 50, darkCharacters: true}});
+    s.setAscii({...target(), settings: {cellPx: 16, glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0}});
+    s.setAscii({...target(), settings: {cellPx: 12, glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0}});
     await waitFor(() => stateOf(s) === Gst.State.PLAYING && positionMs(s) >= 0, 5000);
     await wait(500);
     const grid = (sinkOf(s) as Gst.Bin).get_by_name(ASCII_SHADER_NAME)!.get_static_pad('sink')!.get_current_caps()!

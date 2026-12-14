@@ -30,6 +30,7 @@ function recordingLog(): Logger & {lines: string[]} {
     const lines: string[] = [];
     return {
         lines,
+        debug: m => lines.push(`debug ${m}`),
         info: m => lines.push(`info ${m}`),
         warn: m => lines.push(`warn ${m}`),
         error: m => lines.push(`error ${m}`),
@@ -325,13 +326,14 @@ test('real runner composes a span', async () => {
     }
 });
 
-const ASCII = {cellPx: 12, glow: 40, darkCharacters: false};
+const ASCII = {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0};
 
 test('helperArgs passes --ascii for a single frame and for a span', () => {
     const single = helperArgs({...REQ, ascii: ASCII}, '/out');
-    assertEqual(single.slice(single.indexOf('--ascii'), single.indexOf('--ascii') + 2), ['--ascii', '12,40,0']);
-    const span = helperArgs({...SPAN, ascii: {...ASCII, darkCharacters: true}}, '/out');
-    assertEqual(span.slice(span.indexOf('--ascii'), span.indexOf('--ascii') + 2), ['--ascii', '12,40,1']);
+    assertEqual(single.slice(single.indexOf('--ascii'), single.indexOf('--ascii') + 2), ['--ascii', '12,40,0,0,0']);
+    const span = helperArgs({...SPAN, ascii: {...ASCII, darkCharacters: true, colorMask: 60, bgColor: 0xA1B2C3}},
+        '/out');
+    assertEqual(span.slice(span.indexOf('--ascii'), span.indexOf('--ascii') + 2), ['--ascii', '12,40,1,60,10597059']);
 });
 
 test('no --ascii when ascii is null', () => {

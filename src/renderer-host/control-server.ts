@@ -135,8 +135,9 @@ export class ControlServer {
         this.call('SetOffload', new GLib.Variant('(b)', [enabled]));
     }
 
-    setAscii(enabled: boolean, cellPx: number, glow: number, darkCharacters: boolean): void {
-        this.call('SetAscii', new GLib.Variant('(biib)', [enabled, cellPx, glow, darkCharacters]));
+    setAscii(enabled: boolean, cellPx: number, glow: number, darkCharacters: boolean,
+        colorMask: number, bgColor: number): void {
+        this.call('SetAscii', new GLib.Variant('(biibiu)', [enabled, cellPx, glow, darkCharacters, colorMask, bgColor]));
     }
 
     quit(): void {

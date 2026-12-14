@@ -132,14 +132,14 @@ test('AsciiBin renders at the geometry size after a READY cycle', () => {
 test('AsciiBin output is characters, not the flat video', () => {
     if (!glAvailable())
         return;
-    const [dark, bright] = darkAndBright(renderRgba('white', 64, 48, {cellPx: 10, glow: 0, darkCharacters: true}), 64, 48);
+    const [dark, bright] = darkAndBright(renderRgba('white', 64, 48, {cellPx: 10, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0}), 64, 48);
     assert(dark > 64 && bright > 64, `glyphs on a background (dark=${dark}, bright=${bright})`);
 });
 
 test('large cells use the large glyph table and still draw characters', () => {
     if (!glAvailable())
         return;
-    const [dark, bright] = darkAndBright(renderRgba('white', 128, 96, {cellPx: 24, glow: 0, darkCharacters: true}), 128, 96);
+    const [dark, bright] = darkAndBright(renderRgba('white', 128, 96, {cellPx: 24, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0}), 128, 96);
     assert(dark > 256 && bright > 256, `glyphs on a background (dark=${dark}, bright=${bright})`);
 });
 
@@ -155,8 +155,8 @@ test('bloom lights the dark around a bright area', () => {
                 sum += lumaAt(px, w, x, y);
         return sum / ((x1 - x0) * h);
     };
-    const withBloom = renderRgba('bar', w, h, {cellPx: 10, glow: 100, darkCharacters: false});
-    const without = renderRgba('bar', w, h, {cellPx: 10, glow: 0, darkCharacters: false});
+    const withBloom = renderRgba('bar', w, h, {cellPx: 10, glow: 100, darkCharacters: false, colorMask: 0, bgColor: 0});
+    const without = renderRgba('bar', w, h, {cellPx: 10, glow: 0, darkCharacters: false, colorMask: 0, bgColor: 0});
     const nearWith = mean(withBloom, 30, 48), nearWithout = mean(without, 30, 48);
     assert(nearWith > nearWithout + 0.01, `halo next to the bar (${nearWith} vs ${nearWithout})`);
     const farWith = mean(withBloom, 120, 256), farWithout = mean(without, 120, 256);
@@ -169,7 +169,7 @@ test('the shader reads the right grid texel when the size divides exactly into c
     // 1920/6 and 1080/10 are exact: a GPU may compute width / cellw through an approximate reciprocal and get
     // 319.99998, so a floor() there would see 319 cells and sample the wrong texels. The same shader with the
     // values compiled in as constants is the reference.
-    const s: AsciiSettings = {cellPx: 10, glow: 50, darkCharacters: false};
+    const s: AsciiSettings = {cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0};
     const shipped = loadAsciiShader();
     const constants = {...shipped, main: shipped.main
         .replace('uniform float cellw;', '#define cellw 6.0').replace('uniform float cellh;', '#define cellh 10.0')

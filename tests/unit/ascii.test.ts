@@ -5,11 +5,22 @@ import {ASCII_DEFAULTS, ASCII_HALVINGS, asciiBloomUniforms, asciiCellWidth, asci
 const json = (v: unknown): string => JSON.stringify(v);
 
 test('normalizeAscii clamps and rounds', () => {
-    assertEqual(json(normalizeAscii(2, 120, true)), json({cellPx: 6, glow: 100, darkCharacters: true}));
-    assertEqual(json(normalizeAscii(40, -5, false)), json({cellPx: 32, glow: 0, darkCharacters: false}));
-    assertEqual(json(normalizeAscii(9.6, 49.4, true)), json({cellPx: 10, glow: 49, darkCharacters: true}));
+    assertEqual(json(normalizeAscii(2, 120, true)), json({cellPx: 6, glow: 100, darkCharacters: true,
+        colorMask: 0, bgColor: 0}));
+    assertEqual(json(normalizeAscii(40, -5, false)), json({cellPx: 32, glow: 0, darkCharacters: false,
+        colorMask: 0, bgColor: 0}));
+    assertEqual(json(normalizeAscii(9.6, 49.4, true)), json({cellPx: 10, glow: 49, darkCharacters: true,
+        colorMask: 0, bgColor: 0}));
     assertEqual(json(normalizeAscii(NaN, NaN, false)), json(ASCII_DEFAULTS));
-    assertEqual(json(ASCII_DEFAULTS), json({cellPx: 10, glow: 50, darkCharacters: false}));
+    assertEqual(json(ASCII_DEFAULTS), json({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0}));
+});
+
+test('normalizeAscii clamps the mask and the background color', () => {
+    assertEqual(normalizeAscii(10, 50, false, 150, 0x123456).colorMask, 100);
+    assertEqual(normalizeAscii(10, 50, false, -1, -99).colorMask, 0);
+    assertEqual(normalizeAscii(10, 50, false, 50, 0xFFFFFF).bgColor, 0xFFFFFF);
+    assertEqual(normalizeAscii(10, 50, false, 50, 0x1A2B3C).bgColor, 0x1A2B3C);
+    assertEqual(normalizeAscii(10, 50, false, NaN, NaN).bgColor, 0);
 });
 
 test('asciiCellWidth is 0.6 of the height, rounded', () => {
@@ -48,27 +59,42 @@ test('asciiGeometry never returns zero', () => {
 });
 
 test('asciiUniforms passes the cell, the bloom strength and dark as floats', () => {
-    const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false});
+    const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0});
     assert(u.startsWith('uniforms, '), u);
     for (const part of ['cellw=(float)6', 'cellh=(float)10', 'bloom=(float)0.45', 'dark=(float)0'])
         assert(u.includes(part), `${part} in ${u}`);
-    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true}).includes('bloom=(float)0,'));
-    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true}).includes('dark=(float)1'));
+    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0})
+        .includes('bloom=(float)0,'));
+    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0})
+        .includes('dark=(float)1'));
+});
+
+test('asciiUniforms passes the mask and the background color', () => {
+    const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 50, bgColor: 0x102030});
+    for (const part of ['mask=(float)0.25', 'bgr=(float)0.062745', 'bgg=(float)0.12549', 'bgb=(float)0.188235'])
+        assert(u.includes(part), `${part} in ${u}`);
+    // mask off must still carry the uniforms the unmasked shader path reads
+    assert(asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0})
+        .includes('mask=(float)0'));
 });
 
 test('asciiBloomUniforms passes the cell aspect for the halo weights', () => {
-    assertEqual(asciiBloomUniforms({cellPx: 10, glow: 50, darkCharacters: true}), 'uniforms, aspect=(float)0.6');
-    assertEqual(asciiBloomUniforms({cellPx: 32, glow: 50, darkCharacters: true}), `uniforms, aspect=(float)${19 / 32}`);
+    const base = {glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0};
+    assertEqual(asciiBloomUniforms({cellPx: 10, ...base}), 'uniforms, aspect=(float)0.6');
+    assertEqual(asciiBloomUniforms({cellPx: 32, ...base}), `uniforms, aspect=(float)${19 / 32}`);
 });
 
 test('asciiFrameTag is empty without ASCII and differs per setting', () => {
     assertEqual(asciiFrameTag(null), '');
+    const base = {colorMask: 0, bgColor: 0};
     const tags = [
-        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: true}),
-        asciiFrameTag({cellPx: 11, glow: 50, darkCharacters: true}),
-        asciiFrameTag({cellPx: 10, glow: 51, darkCharacters: true}),
-        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false}),
+        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: true, ...base}),
+        asciiFrameTag({cellPx: 11, glow: 50, darkCharacters: true, ...base}),
+        asciiFrameTag({cellPx: 10, glow: 51, darkCharacters: true, ...base}),
+        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, ...base}),
+        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 40, bgColor: 0}),
+        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0x3366}),
     ];
-    assertEqual(new Set(tags).size, 4);
+    assertEqual(new Set(tags).size, 6);
     assert(tags.every(t => t !== ''));
 });
