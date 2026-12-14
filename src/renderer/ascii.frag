@@ -23,11 +23,18 @@ uniform float bgb;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 // Hue-preserving tint: normalizes bright colors, preserves hue ratios in dark colors
-vec3 tintOf(vec3 col) {
+// When dark=true, boosts very dark colors to ensure visibility while preserving hue.
+vec3 tintOf(vec3 col, float dark) {
     float maxC = max(max(col.r, max(col.g, col.b)), 0.05);
     if (maxC < 0.08) {
-        // Dark colors: preserve hue by returning color as-is for tinting
-        // This keeps hue ratios intact for dark reds, blues, greens
+        // Dark colors: preserve hue but boost brightness when dark mode is on
+        if (dark > 0.5) {
+            // Boost to minimum visible brightness while preserving hue ratios
+            // Scale so max component becomes at least 0.25
+            float scale = 0.25 / maxC;
+            return col * scale;
+        }
+        // Dark mode off: preserve hue by returning color as-is for tinting
         return col;
     }
     return col / maxC;  // Bright colors: normalize by actual max
@@ -184,7 +191,7 @@ void main() {
     }
 
     float cov = coverage(idx, k, large);
-    vec3 ch = tintOf(col) * (0.18 * dark + (1.13 - 0.18 * dark) * pow(g, 0.8 + 0.6 * (1.0 - dark))) * cov;
+    vec3 ch = tintOf(col, dark) * (0.18 * dark + (1.13 - 0.18 * dark) * pow(g, 0.8 + 0.6 * (1.0 - dark))) * cov;
 
     // Halo, computed per cell by the bloom pass into the right half of the input; bilinear between cell centres
     // (smooth, not blocky), clamped half a cell inside so it never reads across the seam with the left half.
