@@ -6,13 +6,13 @@ const json = (v: unknown): string => JSON.stringify(v);
 
 test('normalizeAscii clamps and rounds', () => {
     assertEqual(json(normalizeAscii(2, 120, true)), json({cellPx: 6, glow: 100, darkCharacters: true,
-        colorMask: 0, bgColor: 0}));
+        colorMask: 0, bgColor: 0, colorMaskEnabled: false}));
     assertEqual(json(normalizeAscii(40, -5, false)), json({cellPx: 32, glow: 0, darkCharacters: false,
-        colorMask: 0, bgColor: 0}));
+        colorMask: 0, bgColor: 0, colorMaskEnabled: false}));
     assertEqual(json(normalizeAscii(9.6, 49.4, true)), json({cellPx: 10, glow: 49, darkCharacters: true,
-        colorMask: 0, bgColor: 0}));
+        colorMask: 0, bgColor: 0, colorMaskEnabled: false}));
     assertEqual(json(normalizeAscii(NaN, NaN, false)), json(ASCII_DEFAULTS));
-    assertEqual(json(ASCII_DEFAULTS), json({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0}));
+    assertEqual(json(ASCII_DEFAULTS), json({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false}));
 });
 
 test('normalizeAscii clamps the mask and the background color', () => {
@@ -59,34 +59,34 @@ test('asciiGeometry never returns zero', () => {
 });
 
 test('asciiUniforms passes the cell, the bloom strength and dark as floats', () => {
-    const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0});
+    const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false});
     assert(u.startsWith('uniforms, '), u);
     for (const part of ['cellw=(float)6', 'cellh=(float)10', 'bloom=(float)0.45', 'dark=(float)0'])
         assert(u.includes(part), `${part} in ${u}`);
-    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0})
+    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0, colorMaskEnabled: false})
         .includes('bloom=(float)0,'));
-    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0})
+    assert(asciiUniforms({cellPx: 10, glow: 0, darkCharacters: true, colorMask: 0, bgColor: 0, colorMaskEnabled: false})
         .includes('dark=(float)1'));
 });
 
 test('asciiUniforms passes the mask and the background color', () => {
-    const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 50, bgColor: 0x102030});
-    for (const part of ['mask=(float)0.25', 'bgr=(float)0.062745', 'bgg=(float)0.12549', 'bgb=(float)0.188235'])
+    const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 50, bgColor: 0x102030, colorMaskEnabled: true});
+    for (const part of ['mask=(float)0.5', 'bgr=(float)0.062745', 'bgg=(float)0.12549', 'bgb=(float)0.188235'])
         assert(u.includes(part), `${part} in ${u}`);
     // mask off must still carry the uniforms the unmasked shader path reads
-    assert(asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0})
+    assert(asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false})
         .includes('mask=(float)0'));
 });
 
 test('asciiBloomUniforms passes the cell aspect for the halo weights', () => {
-    const base = {glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0};
+    const base = {glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0, colorMaskEnabled: false};
     assertEqual(asciiBloomUniforms({cellPx: 10, ...base}), 'uniforms, aspect=(float)0.6');
     assertEqual(asciiBloomUniforms({cellPx: 32, ...base}), `uniforms, aspect=(float)${19 / 32}`);
 });
 
 test('asciiFrameTag is empty without ASCII and differs per setting', () => {
     assertEqual(asciiFrameTag(null), '');
-    const base = {colorMask: 0, bgColor: 0};
+    const base = {colorMask: 0, bgColor: 0, colorMaskEnabled: false};
     const tags = [
         asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: true, ...base}),
         asciiFrameTag({cellPx: 11, glow: 50, darkCharacters: true, ...base}),

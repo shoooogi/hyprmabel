@@ -152,13 +152,14 @@ void main() {
     // cutoff grows with the slider so higher settings swallow more of the background noise.
     if (mask > 0.0) {
         float dc = distance(col, vec3(bgr, bgg, bgb));
-        if (dc < 1.0 - mask) {
-            vec3 bgc = col;
-            // A hint of halo survives so the masked area is not dead flat next to glowing glyphs.
+        // mask is 0..1 from the slider; cells WITHIN mask distance of bgColor stay plain.
+        // This is the intuitive direction: higher mask = more background stays plain.
+        if (dc < mask) {
+            // Plain background: output the cell color with a hint of halo, NO tone mapping
+            // (tone mapping was for glyphs to prevent clipping; plain bg wants true color).
             vec2 hp0 = clamp(px / cs, vec2(0.5), grid - 0.5) / grid;
             vec3 halo0 = texture2D(tex, vec2(0.5 + hp0.x * 0.5, hp0.y)).rgb * bloom;
-            bgc += halo0;
-            bgc = (1.0 - exp(-bgc * 1.4)) / (1.0 - exp(-1.4));
+            vec3 bgc = col + halo0;
             gl_FragColor = vec4(bgc, 1.0);
             return;
         }

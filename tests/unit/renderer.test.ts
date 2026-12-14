@@ -469,9 +469,9 @@ test('setAscii reaches every output with its own monitor size', () => {
     f.windows[0].size(1920, 1080); f.windows[1].size(1280, 1024);
     r.setAscii(true, 12, 40, false, 0, 0);
     assertEqual(JSON.stringify(lastAscii(f.sources[0])),
-        JSON.stringify({settings: {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0}, monitorW: 1920, monitorH: 1080, fit: 'fill'}));
+        JSON.stringify({settings: {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false}, monitorW: 1920, monitorH: 1080, fit: 'fill'}));
     assertEqual(JSON.stringify(lastAscii(f.sources[1])),
-        JSON.stringify({settings: {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0}, monitorW: 1280, monitorH: 1024, fit: 'fill'}));
+        JSON.stringify({settings: {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false}, monitorW: 1280, monitorH: 1024, fit: 'fill'}));
 });
 
 test('no ASCII target before the monitor size is known', () => {
@@ -523,7 +523,7 @@ test('setAscii normalizes and logs', () => {
     const f = fakes(); const r = new Renderer(f.deps);
     r.setOutputs(out([0], 'file:///v.webm')); f.windows[0].size(1920, 1080);
     r.setAscii(true, 100, 999, false, 150, 0x1A2B3C);
-    assertEqual(JSON.stringify(lastAscii(f.sources[0])?.settings), JSON.stringify({cellPx: 32, glow: 100, darkCharacters: false, colorMask: 100, bgColor: 0x1A2B3C}));
+    assertEqual(JSON.stringify(lastAscii(f.sources[0])?.settings), JSON.stringify({cellPx: 32, glow: 100, darkCharacters: false, colorMask: 100, bgColor: 0x1A2B3C, colorMaskEnabled: false}));
     assert(f.logs.includes('SetAscii enabled=true cell=32 glow=100 dark=false mask=100 bg=1a2b3c'), f.logs.join('\n'));
 });
 

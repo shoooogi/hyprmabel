@@ -84,13 +84,13 @@ export class Renderer implements RendererControl {
     }
 
     setAscii(enabled: boolean, cellPx: number, glow: number, darkCharacters: boolean,
-        colorMask: number, bgColor: number): void {
+        colorMask: number, bgColor: number, maskEnabled: boolean): void {
         if (this.quitting)
             return;
-        this.ascii = enabled ? normalizeAscii(cellPx, glow, darkCharacters, colorMask, bgColor) : null;
+        this.ascii = enabled ? normalizeAscii(cellPx, glow, darkCharacters, colorMask, bgColor, maskEnabled) : null;
         const s = this.ascii;
         this.deps.log?.(s ? `SetAscii enabled=true cell=${s.cellPx} glow=${s.glow} dark=${s.darkCharacters} ` +
-            `mask=${s.colorMask} bg=${s.bgColor.toString(16)}` : 'SetAscii enabled=false');
+            `mask=${s.colorMask} bg=${s.bgColor.toString(16)} enabled=${s.colorMaskEnabled}` : 'SetAscii enabled=false');
         for (const output of this.outputs.values())
             this.sendAscii(output);
     }

@@ -392,6 +392,9 @@ msgstr ""
 msgid "Areas matching the background color keep the plain picture; pick the color from the video"
 msgstr ""
 
+msgid "Enable color mask"
+msgstr ""
+
 msgid "Sensitivity"
 msgstr ""
 

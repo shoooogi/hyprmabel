@@ -17,7 +17,7 @@ import {frameFileName, frameLayout, spanFrameName, SNAPSHOT_EXIT, type SpanRegio
 // Usage: gjs -m snapshot.js --uri <uri> --width <w> --height <h> --fit <mode> --out-dir <dir>
 //    or: gjs -m snapshot.js --canvas <w>x<h> --region <x>,<y>,<w>,<h> <uri> [--region …] --fallback <uri>
 //                           --fit <mode> --out-dir <dir>   (one frame spanning every monitor)
-// Both forms accept --ascii <cellPx>,<glow>,<0|1>,<colorMask>,<bgColor>: the frame goes through the ASCII effect
+// Both forms accept --ascii <cellPx>,<glow>,<0|1>,<colorMask>,<bgColor>,<0|1>: the frame goes through the ASCII effect
 // (GL without a display); if GL fails, the plain frame is written under its plain name and the reason goes to stderr.
 
 const TAG = '[mabel-snapshot]';
@@ -28,14 +28,16 @@ class SnapshotError extends Error {}
 /** The ASCII effect could not run (GL missing or failing); the plain frame is used instead. */
 class AsciiEffectError extends Error {}
 
-/** `--ascii <cellPx>,<glow>,<0|1>[,<colorMask>,<bgColor>]: undefined when absent, null when malformed. */
+/** `--ascii <cellPx>,<glow>,<0|1>[,<colorMask>,<bgColor>[,<enabled>]]: undefined when absent, null when malformed. */
 function parseAscii(argv: string[]): AsciiSettings | null | undefined {
     const i = argv.indexOf('--ascii');
     if (i < 0)
         return undefined;
-    const m = /^(\d+),(\d+),([01])(?:,(\d+),(\d+))?$/.exec(argv[i + 1] ?? '');
+    const m = /^(\d+),(\d+),([01])(?:,(\d+),(\d+)(?:,([01]))?)?$/.exec(argv[i + 1] ?? '');
     return m ? normalizeAscii(Number(m[1]), Number(m[2]), m[3] === '1',
-        m[4] !== undefined ? Number(m[4]) : 0, m[5] !== undefined ? Number(m[5]) : 0) : null;
+        m[4] !== undefined ? Number(m[4]) : 0,
+        m[5] !== undefined ? Number(m[5]) : 0,
+        m[6] !== undefined ? m[6] === '1' : false) : null;
 }
 
 interface Args {

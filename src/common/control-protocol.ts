@@ -32,6 +32,7 @@ export const INTERFACE_XML = `
       <arg type="b" name="darkCharacters" direction="in"/>
       <arg type="i" name="colorMask" direction="in"/>
       <arg type="u" name="bgColor" direction="in"/>
+      <arg type="b" name="maskEnabled" direction="in"/>
     </method>
     <method name="Quit"/>
     <signal name="Ready"/>

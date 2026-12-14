@@ -15,10 +15,21 @@ export interface HyprlandMonitorInfo extends MonitorInfo {
     connector: string;
 }
 
+/**
+ * Sorts Hyprland's monitors by position (x, then y) and renumbers them 0..n-1.
+ * Hyprland's raw `id` is not stable across sessions (a single monitor can be id 0
+ * one day and id 1 the next), while the renderer maps core indices onto GDK's
+ * monitor list by position — so the core index must be the position, never the id.
+ */
+function positionIndex(monitors: HyprMonitor[]): Map<number, number> {
+    const sorted = [...monitors].sort((a, b) => a.y - b.y || a.x - b.x || a.id - b.id);
+    return new Map(sorted.map((m, i) => [m.id, i]));
+}
+
 /** Converts HyprMonitor to core MonitorInfo + physical ID. */
-function toMonitorInfo(mon: HyprMonitor): HyprlandMonitorInfo {
+function toMonitorInfo(mon: HyprMonitor, index: number): HyprlandMonitorInfo {
     return {
-        index: mon.id,
+        index,
         id: monitorId(mon),
         name: mon.name,
         x: mon.x,
@@ -95,7 +106,8 @@ export class HyprlandMonitorManager {
     async refresh(): Promise<void> {
         try {
             const raw = await getMonitors();
-            const next = raw.map(toMonitorInfo);
+            const byPos = positionIndex(raw);
+            const next = raw.map(m => toMonitorInfo(m, byPos.get(m.id)!));
             const changed = this.monitorsChanged(this.monitors, next);
             this.monitors = next;
             this.logger.debug(`Monitors refreshed: ${next.map(m => `${m.index}:${m.physId}`).join(', ')}`);

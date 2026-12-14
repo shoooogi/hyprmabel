@@ -326,14 +326,14 @@ test('real runner composes a span', async () => {
     }
 });
 
-const ASCII = {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0};
+const ASCII = {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false};
 
 test('helperArgs passes --ascii for a single frame and for a span', () => {
     const single = helperArgs({...REQ, ascii: ASCII}, '/out');
-    assertEqual(single.slice(single.indexOf('--ascii'), single.indexOf('--ascii') + 2), ['--ascii', '12,40,0,0,0']);
+    assertEqual(single.slice(single.indexOf('--ascii'), single.indexOf('--ascii') + 2), ['--ascii', '12,40,0,0,0,0']);
     const span = helperArgs({...SPAN, ascii: {...ASCII, darkCharacters: true, colorMask: 60, bgColor: 0xA1B2C3}},
         '/out');
-    assertEqual(span.slice(span.indexOf('--ascii'), span.indexOf('--ascii') + 2), ['--ascii', '12,40,1,60,10597059']);
+    assertEqual(span.slice(span.indexOf('--ascii'), span.indexOf('--ascii') + 2), ['--ascii', '12,40,1,60,10597059,0']);
 });
 
 test('no --ascii when ascii is null', () => {

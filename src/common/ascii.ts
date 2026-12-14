@@ -4,6 +4,7 @@ import type {FitMode} from './fit-mode.js';
  * like a terminal cell); `glow` is 0..100, the strength of the halo under bright letters (0 = no halo).
  * `colorMask` (0..100) is the strength of the background-color mask: when > 0, cells close to `bgColor` are drawn
  * as plain color squares instead of glyphs, so a video with a static background only turns its subject into ASCII.
+ * `colorMaskEnabled` turns the mask feature on/off without losing the sensitivity value.
  */
 export interface AsciiSettings {
     cellPx: number;
@@ -13,13 +14,15 @@ export interface AsciiSettings {
     colorMask: number;
     /** The static background color the mask compares against, as 0xRRGGBB. */
     bgColor: number;
+    /** Whether the color mask feature is enabled (separate from sensitivity). */
+    colorMaskEnabled: boolean;
 }
 
 export const ASCII_CELL_MIN = 6;
 export const ASCII_CELL_MAX = 32;
 /** Fixed number of halving stages in the GL chain; unused stages repeat the previous size (passthrough). */
 export const ASCII_HALVINGS = 4;
-export const ASCII_DEFAULTS: AsciiSettings = {cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0};
+export const ASCII_DEFAULTS: AsciiSettings = {cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false};
 
 /** Cell width for a cell height: monospace glyphs are about 0.6 as wide as they are tall. */
 export function asciiCellWidth(cellPx: number): number {
@@ -48,13 +51,14 @@ const clampRound = (v: number, lo: number, hi: number, fallback: number): number
 
 /** Settings from untrusted numbers (gsettings, D-Bus): clamped, rounded, NaN → default. */
 export function normalizeAscii(cellPx: number, glow: number, darkCharacters: boolean,
-    colorMask: number = 0, bgColor: number = 0): AsciiSettings {
+    colorMask: number = 0, bgColor: number = 0, colorMaskEnabled: boolean = false): AsciiSettings {
     return {
         cellPx: clampRound(cellPx, ASCII_CELL_MIN, ASCII_CELL_MAX, ASCII_DEFAULTS.cellPx),
         glow: clampRound(glow, 0, 100, ASCII_DEFAULTS.glow),
         darkCharacters,
         colorMask: clampRound(colorMask, 0, 100, ASCII_DEFAULTS.colorMask),
         bgColor: Number.isFinite(bgColor) ? Math.min(0xFFFFFF, Math.max(0, Math.round(bgColor))) : 0,
+        colorMaskEnabled: Boolean(colorMaskEnabled),
     };
 }
 
@@ -87,16 +91,17 @@ export function asciiGeometry(fit: FitMode, videoW: number, videoH: number, monW
 /**
  * GstStructure text for the glshader `uniforms` property. The bloom strength is glow * 9 / 1000 (50 → 0.45); written
  * that way because 0.009 * glow is not exact in binary floating point. The mask uniforms: `mask` is 0..1 (the user
- * slider squared, so low sensitivities stay gentle), `bgr`/`bgg`/`bgb` the background color the mask compares to.
+ * slider divided by 100, so mask=0 = off, mask=1 = most background stays plain), `bgr`/`bgg`/`bgb` the background
+ * color the mask compares to. `maskEnabled` is 1 when the mask feature is turned on.
  */
 export function asciiUniforms(s: AsciiSettings): string {
-    const mask = (s.colorMask / 100) ** 2;
+    const maskEnabled = s.colorMaskEnabled ? (s.colorMask / 100) : 0;
     const r = (s.bgColor >> 16 & 255) / 255;
     const g = (s.bgColor >> 8 & 255) / 255;
     const b = (s.bgColor & 255) / 255;
     return `uniforms, cellw=(float)${asciiCellWidth(s.cellPx)}, cellh=(float)${s.cellPx}, ` +
         `bloom=(float)${s.glow * 9 / 1000}, dark=(float)${s.darkCharacters ? 1 : 0}, ` +
-        `mask=(float)${mask}, bgr=(float)${r}, bgg=(float)${g}, bgb=(float)${b}`;
+        `mask=(float)${maskEnabled}, bgr=(float)${r}, bgg=(float)${g}, bgb=(float)${b}`;
 }
 
 /** GstStructure text for the bloom pass: the cell aspect, so the halo weights use round distances on screen. */
@@ -106,5 +111,5 @@ export function asciiBloomUniforms(s: AsciiSettings): string {
 
 /** Part of a still frame's cache name: '' without ASCII, so plain frames keep their names. */
 export function asciiFrameTag(s: AsciiSettings | null): string {
-    return s ? `ascii ${s.cellPx} ${s.glow} ${s.darkCharacters ? 1 : 0} ${s.colorMask} ${s.bgColor.toString(16)}` : '';
+    return s ? `ascii ${s.cellPx} ${s.glow} ${s.darkCharacters ? 1 : 0} ${s.colorMask} ${s.bgColor.toString(16)} ${s.colorMaskEnabled ? 1 : 0}` : '';
 }

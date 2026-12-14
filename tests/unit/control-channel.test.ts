@@ -19,7 +19,7 @@ function recorder(calls: unknown[]): RendererControl {
         setMuted: m => calls.push(['setMuted', m]),
         setFitMode: m => calls.push(['setFitMode', m]),
         setOffload: e => calls.push(['setOffload', e]),
-        setAscii: (e, c, g, d, mask, bg) => calls.push(['setAscii', e, c, g, d, mask, bg]),
+        setAscii: (e, c, g, d, mask, bg, enabled) => calls.push(['setAscii', e, c, g, d, mask, bg, enabled]),
         seekStart: m => calls.push(['seekStart', m]),
         quit: () => calls.push(['quit']),
     };
@@ -290,9 +290,9 @@ test('SetAscii reaches the renderer control', async () => {
     server.expectPeer(ownPid);
     const svc = await connectControl(server.address, recorder(calls), () => {});
     await waitFor(() => server.connected, 2000);
-    server.setAscii(true, 12, 40, false, 60, 0xA1B2C3);
+    server.setAscii(true, 12, 40, false, 60, 0xA1B2C3, true);
     await waitFor(() => calls.length === 1, 2000);
-    assertEqual(calls, [['setAscii', true, 12, 40, false, 60, 0xA1B2C3]]);
+    assertEqual(calls, [['setAscii', true, 12, 40, false, 60, 0xA1B2C3, true]]);
     svc.close();
     server.close();
 });

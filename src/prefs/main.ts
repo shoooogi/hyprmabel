@@ -154,7 +154,11 @@ function videoPage(settings: Gio.Settings, handlers: number[], narrow: Array<(bp
     const colorMask = new Adw.ExpanderRow({title: _('Only turn distinct colors into characters'),
         subtitle: _('Areas matching the background color keep the plain picture; pick the color from the video')});
     ascii.add_row(colorMask);
-    settings.bind('ascii-color-mask', colorMask, 'enable-expansion', Gio.SettingsBindFlags.DEFAULT);
+    // On/off switch for the mask feature itself
+    const maskSwitch = new Adw.SwitchRow({title: _('Enable color mask')});
+    colorMask.add_row(maskSwitch);
+    settings.bind('ascii-color-mask-enabled', maskSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
+    // Sensitivity slider (only active when mask is enabled)
     colorMask.add_row(adaptiveRow(_('Sensitivity'), endLabeledSlider(settings, 'ascii-color-mask', 1, 100,
         _('Subtle'), _('Everything but the background')), narrow).row);
     const bgEntry = new Adw.EntryRow({title: _('Background color (hex, e.g. 1a2b3c)')});

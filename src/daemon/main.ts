@@ -371,7 +371,8 @@ export class MabelDaemon {
         let appliedCell = s.get_int('ascii-cell-size');
         const applyAscii = (): void => this.host?.setAscii(s.get_boolean('ascii-mode'),
             {...normalizeAscii(appliedCell, s.get_int('ascii-glow'), s.get_boolean('ascii-dark-characters'),
-                s.get_int('ascii-color-mask'), s.get_uint('ascii-background-color') as number)});
+                s.get_int('ascii-color-mask'), s.get_uint('ascii-background-color') as number,
+                s.get_boolean('ascii-color-mask-enabled'))});
         const asciiFrame = (): void => {
             const uri = s.get_string('video-uri');
             if (uri !== '') this.updateStillFrame(uri);
@@ -392,10 +393,11 @@ export class MabelDaemon {
             applyAscii();
         }));
         for (const key of ['ascii-cell-size', 'ascii-glow', 'ascii-dark-characters', 'ascii-color-mask',
-            'ascii-background-color']) {
+            'ascii-background-color', 'ascii-color-mask-enabled']) {
             s.connect(`changed::${key}`, () => frameDebounce.call(asciiFrame));
         }
-        for (const key of ['ascii-glow', 'ascii-dark-characters', 'ascii-color-mask', 'ascii-background-color']) {
+        for (const key of ['ascii-glow', 'ascii-dark-characters', 'ascii-color-mask', 'ascii-background-color',
+            'ascii-color-mask-enabled']) {
             s.connect(`changed::${key}`, applyAscii);
         }
         applyAscii();
@@ -485,7 +487,8 @@ export class MabelDaemon {
             s.get_int('ascii-glow'),
             s.get_boolean('ascii-dark-characters'),
             s.get_int('ascii-color-mask'),
-            s.get_uint('ascii-background-color') as number
+            s.get_uint('ascii-background-color') as number,
+            s.get_boolean('ascii-color-mask-enabled')
         ) : null;
     }
 
