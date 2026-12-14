@@ -151,17 +151,14 @@ void main() {
     float hash = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
     float idx = floor(f) + (hash < fract(f) ? 1.0 : 0.0);
 
-    // Smooth glyph selection for dark areas instead of hard thresholds
-    if (dark < 0.5) {
-        // dark=OFF: fade to space smoothly below g=0.15 (no hard cutoff)
-        float fade = smoothstep(0.0, 0.15, g);
-        idx = mix(0.0, idx, fade);
-    } else {
-        // dark=ON: allow full glyph range; minimum glyph 1 for very dark
-        // Smooth transition from glyph 1 to natural index as brightness increases
+    // Dark characters setting: subtle minimum glyph for very dark areas when enabled
+    if (dark > 0.5) {
+        // dark=ON: ensure very dark areas get at least glyph 1 (backtick) but smoothly
         float fade = smoothstep(0.0, 0.15, g);
         idx = max(idx, 1.0 + fade * (idx - 1.0));
     }
+    // dark=OFF (default): no minimum, full natural glyph range for all brightnesses.
+    // Dark foreground areas get low-index glyphs (space, backtick, dash) with correct color tint.
 
     bool large = cellh >= 16.0;
     vec2 bitmap = large ? vec2(12.0, 20.0) : vec2(6.0, 10.0);
