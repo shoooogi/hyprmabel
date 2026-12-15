@@ -20,6 +20,12 @@ class GrayscaleBin {
     private readonly shader: Gst.Element;
     private readonly sink: Gst.Element;
 
+    private static structure(text: string): unknown {
+        // GJS returns [structure, end] although the typings say Structure.
+        const parsed = Gst.Structure.from_string(text) as unknown;
+        return Array.isArray(parsed) ? parsed[0] : parsed;
+    }
+
     constructor(sink: Gst.Element, make: (name: string) => Gst.Element | null) {
         this.sink = sink;
         const need = (factory: string, name?: string): Gst.Element => {
@@ -37,7 +43,7 @@ class GrayscaleBin {
         const shader = Gst.ElementFactory.make('glshader', 'mabel-grayscale-filter')!;
         const [, bytes] = Gio.File.new_for_uri(import.meta.url as string).get_parent()!.get_child('grayscale.frag').load_contents(null);
         shader.set_property('fragment', new TextDecoder().decode(bytes));
-        shader.set_property('uniforms', 'uniforms, enabled=(int)0');
+        shader.set_property('uniforms', GrayscaleBin.structure('uniforms, enabled=(int)0'));
 
         const inFilter = Gst.ElementFactory.make('capsfilter', null)!;
         inFilter.set_property('caps', Gst.Caps.from_string('video/x-raw(memory:GLMemory),format=RGBA'));
@@ -65,7 +71,7 @@ class GrayscaleBin {
     }
 
     setEnabled(enabled: boolean): void {
-        this.shader.set_property('uniforms', `uniforms, enabled=(int)${enabled ? 1 : 0}`);
+        this.shader.set_property('uniforms', GrayscaleBin.structure(`uniforms, enabled=(int)${enabled ? 1 : 0}`));
     }
 
     releaseSink(): Gst.Element {
@@ -241,7 +247,11 @@ export class VideoSource implements Source {
             try {
                 // Built around the real sink, so it must leave the playbin first (NULL, then unset).
                 this.detachSink();
-                chain = this.asciiBinFactory(this.plainSink);
+                // When grayscale is enabled, wrap it with GrayscaleBin first, then AsciiBin
+                const innerSink = this.grayscaleEnabled
+                    ? (this.ensureGrayscaleBin(), this.grayscaleBin!.bin)
+                    : this.plainSink;
+                chain = this.asciiBinFactory(innerSink);
             } catch (e) {
                 this.pipeline.set_property('video-sink', this.plainSink);
                 this.restart(at);
@@ -304,14 +314,25 @@ export class VideoSource implements Source {
             return;
         this.grayscaleEnabled = enabled;
         if (this.ascii) {
-            // When ASCII is on, we need to restart the pipeline with grayscale enabled
+            // When ASCII is on, rebuild the chain with/without grayscale
+            // Chain: playbin -> AsciiBin -> (GrayscaleBin if enabled) -> plainSink
             const at = this.currentPosition();
+            const target = this.ascii.target;
+            const chain = this.ascii.chain;
             this.detachSink();
+            chain.releaseSink();
+            this.ascii = null;
             if (enabled) {
                 this.ensureGrayscaleBin();
-                this.pipeline.set_property('video-sink', this.grayscaleBin!.bin);
+                const newChain = this.asciiBinFactory(this.grayscaleBin!.bin);
+                newChain.setUniforms(target.settings);
+                this.ascii = {chain: newChain, target, geometry: null, videoSize: null};
+                this.pipeline.set_property('video-sink', newChain.bin);
             } else {
-                this.pipeline.set_property('video-sink', this.ascii.chain.bin);
+                const newChain = this.asciiBinFactory(this.plainSink);
+                newChain.setUniforms(target.settings);
+                this.ascii = {chain: newChain, target, geometry: null, videoSize: null};
+                this.pipeline.set_property('video-sink', newChain.bin);
             }
             this.restart(at);
         } else if (enabled) {

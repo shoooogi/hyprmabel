@@ -404,7 +404,16 @@ msgstr ""
 msgid "Everything but the background"
 msgstr ""
 
-msgid "Background color (hex, e.g. 1a2b3c)"
+msgid "Background color (hex, e.g. 1f1f1f)"
+msgstr ""
+
+msgid "Effects"
+msgstr ""
+
+msgid "Black and white filter"
+msgstr ""
+
+msgid "Draw the video in grayscale"
 msgstr ""
 
 msgid "The video may stutter for an instant when overlays open"

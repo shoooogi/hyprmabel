@@ -201,7 +201,7 @@ function frameSize(sample: Gst.Sample): [number, number] {
  * The frame turned into ASCII at its on-screen size, through the same GL chain as the live video (AsciiBin):
  * appsrc ! AsciiBin(gldownload ! RGBA ! appsink). Throws AsciiEffectError when GL fails.
  */
-export function asciiSample(sample: Gst.Sample, g: AsciiGeometry, s: AsciiSettings): Gst.Sample {
+export function asciiSample(sample: Gst.Sample, g: AsciiGeometry, s: AsciiSettings, grayscaleEnabled: boolean = false): Gst.Sample {
     const pipeline = new Gst.Pipeline({name: 'mabel-ascii-still'});
     try {
         const src = Gst.ElementFactory.make('appsrc', null);
@@ -255,11 +255,76 @@ export function asciiSample(sample: Gst.Sample, g: AsciiGeometry, s: AsciiSettin
 
 /** The frame as it would appear in ASCII on a target of targetW×targetH (or unchanged without ASCII). */
 function maybeAscii(sample: Gst.Sample, ascii: AsciiSettings | null, fit: FitMode, targetW: number,
-    targetH: number): Gst.Sample {
-    if (!ascii)
+    targetH: number, grayscaleEnabled: boolean = false): Gst.Sample {
+    if (!ascii) {
+        if (grayscaleEnabled) {
+            // Apply grayscale even without ASCII
+            return applyGrayscale(sample, true);
+        }
         return sample;
+    }
     const [videoW, videoH] = frameSize(sample);
-    return asciiSample(sample, asciiGeometry(fit, videoW, videoH, targetW, targetH, ascii.cellPx), ascii);
+    const asciiResult = asciiSample(sample, asciiGeometry(fit, videoW, videoH, targetW, targetH, ascii.cellPx), ascii);
+    if (grayscaleEnabled)
+        return applyGrayscale(asciiResult, true);
+    return asciiResult;
+}
+
+/** Apply grayscale filter to a sample via a temporary pipeline. */
+function applyGrayscale(sample: Gst.Sample, enabled: boolean): Gst.Sample {
+    if (!enabled)
+        return sample;
+    // Use a simple pipeline: appsrc -> glupload -> glcolorconvert -> glshader(grayscale) -> gldownload -> appsink
+    const pipeline = new Gst.Pipeline({name: 'mabel-grayscale-still'});
+    try {
+        const src = Gst.ElementFactory.make('appsrc', null);
+        const upload = Gst.ElementFactory.make('glupload', null);
+        const convert = Gst.ElementFactory.make('glcolorconvert', null);
+        const shader = Gst.ElementFactory.make('glshader', 'mabel-grayscale')!;
+        const download = Gst.ElementFactory.make('gldownload', null);
+        const sink = Gst.ElementFactory.make('appsink', null);
+        if (!src || !upload || !convert || !shader || !download || !sink)
+            throw new AsciiEffectError('missing GStreamer element (appsrc, glupload, glcolorconvert, glshader, gldownload or appsink)');
+        src.set_property('caps', sample.get_caps());
+        src.set_property('format', Gst.Format.TIME);
+        sink.set_property('sync', false);
+        // Load grayscale shader
+        const [, bytes] = Gio.File.new_for_uri(import.meta.url as string).get_parent()!.get_child('grayscale.frag').load_contents(null);
+        shader.set_property('fragment', new TextDecoder().decode(bytes));
+        // Set uniforms (GJS returns [structure, end] array)
+        const structure = (text: string): unknown => {
+            const parsed = Gst.Structure.from_string(text) as unknown;
+            return Array.isArray(parsed) ? parsed[0] : parsed;
+        };
+        shader.set_property('uniforms', structure('uniforms, enabled=(int)1'));
+        pipeline.add(src);
+        pipeline.add(upload);
+        pipeline.add(convert);
+        pipeline.add(shader);
+        pipeline.add(download);
+        pipeline.add(sink);
+        src.link(upload);
+        upload.link(convert);
+        convert.link(shader);
+        shader.link(download);
+        download.link(sink);
+        pipeline.set_state(Gst.State.PLAYING);
+        const emitter = (o: Gst.Element) => o as unknown as {emit(signal: string, ...args: unknown[]): unknown};
+        emitter(src).emit('push-sample', sample);
+        emitter(src).emit('end-of-stream');
+        const step = 100 * Number(Gst.MSECOND);
+        for (let waited = 0; waited < CONVERT_TIMEOUT; waited += step) {
+            const err = pipeline.get_bus()!.pop_filtered(Gst.MessageType.ERROR);
+            if (err)
+                throw new AsciiEffectError(err.parse_error()[0]?.message ?? 'pipeline error');
+            const out = emitter(sink).emit('try-pull-sample', step) as Gst.Sample | null;
+            if (out)
+                return out;
+        }
+        throw new AsciiEffectError('no frame came out');
+    } finally {
+        pipeline.set_state(Gst.State.NULL);
+    }
 }
 
 function toPng(sample: Gst.Sample, targetW: number, targetH: number, fit: FitMode): Uint8Array {
@@ -276,7 +341,7 @@ function run(args: Args): string {
     const name = frameFileName(args.uri, info.get_attribute_uint64('time::modified'), info.get_size(),
         args.width, args.height, args.fit, asciiFrameTag(args.ascii));
     return writeFrame(args.outDir, name, () => toPng(maybeAscii(pullFrame(args.uri), args.ascii, args.fit,
-        args.width, args.height), args.width, args.height, args.fit));
+        args.width, args.height, args.grayscaleEnabled), args.width, args.height, args.fit));
 }
 
 /** Runs with ASCII; if the effect fails, prints why and makes the plain frame (under its plain name) instead. */
@@ -302,8 +367,8 @@ function fileKey(uri: string): string {
 }
 
 /** The middle frame of `uri` as a PNG at the video's own size, or in ASCII at its size on a w×h region. */
-function nativePng(uri: string, ascii: AsciiSettings | null, fit: FitMode, w: number, h: number): Uint8Array {
-    const sample = maybeAscii(pullFrame(uri), ascii, fit, w, h);
+function nativePng(uri: string, ascii: AsciiSettings | null, fit: FitMode, w: number, h: number, grayscaleEnabled: boolean = false): Uint8Array {
+    const sample = maybeAscii(pullFrame(uri), ascii, fit, w, h, grayscaleEnabled);
     const [videoW, videoH] = frameSize(sample);
     return convertToPng(sample, videoW, videoH);
 }
@@ -322,7 +387,7 @@ function runSpan(args: SpanArgs): string {
             const key = args.ascii ? `${uri}\n${region.w}x${region.h}` : uri;
             if (!frames.has(key)) {
                 try {
-                    frames.set(key, nativePng(uri, args.ascii, args.fit, region.w, region.h));
+                    frames.set(key, nativePng(uri, args.ascii, args.fit, region.w, region.h, args.grayscaleEnabled));
                 } catch (e) {
                     if (e instanceof AsciiEffectError)
                         throw e;
