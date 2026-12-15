@@ -1,5 +1,6 @@
 import Gst from 'gi://Gst?version=1.0';
 import type Gdk from 'gi://Gdk?version=4.0';
+import Gio from 'gi://Gio';
 import {isHardwareKlass, isVideoDecoderKlass} from '../../common/decoder.js';
 import {asciiGeometry, type AsciiGeometry} from '../../common/ascii.js';
 import {makeLogger} from '../../common/log.js';
@@ -9,6 +10,71 @@ import {MissingElementError, type AsciiTarget, type Source, type SourceEvents} f
 Gst.init(null as unknown as string[]); // typings reject null, GJS requires it
 
 const log = makeLogger('[mabel-renderer]');
+
+/**
+ * A bin that wraps a sink with a grayscale shader.
+ * When disabled, it passes through transparently.
+ */
+class GrayscaleBin {
+    readonly bin: Gst.Bin;
+    private readonly shader: Gst.Element;
+    private readonly sink: Gst.Element;
+
+    constructor(sink: Gst.Element, make: (name: string) => Gst.Element | null) {
+        this.sink = sink;
+        const need = (factory: string, name?: string): Gst.Element => {
+            const element = Gst.ElementFactory.make(factory, name ?? null);
+            if (!element)
+                throw new MissingElementError(factory);
+            return element;
+        };
+        const filter = (): Gst.Element => {
+            const f = Gst.ElementFactory.make('capsfilter', null)!;
+            f.set_property('caps', Gst.Caps.from_string('video/x-raw(memory:GLMemory),format=RGBA'));
+            return f;
+        };
+
+        const shader = Gst.ElementFactory.make('glshader', 'mabel-grayscale-filter')!;
+        const [, bytes] = Gio.File.new_for_uri(import.meta.url as string).get_parent()!.get_child('grayscale.frag').load_contents(null);
+        shader.set_property('fragment', new TextDecoder().decode(bytes));
+        shader.set_property('uniforms', 'uniforms, enabled=(int)0');
+
+        const inFilter = Gst.ElementFactory.make('capsfilter', null)!;
+        inFilter.set_property('caps', Gst.Caps.from_string('video/x-raw(memory:GLMemory),format=RGBA'));
+
+        const outFilter = Gst.ElementFactory.make('capsfilter', null)!;
+        outFilter.set_property('caps', Gst.Caps.from_string('video/x-raw(memory:GLMemory),format=RGBA'));
+
+        const bin = new Gst.Bin({name: 'mabel-grayscale-bin'});
+        bin.add(need('glupload')!);
+        bin.add(need('glcolorconvert')!);
+        bin.add(inFilter);
+        bin.add(shader);
+        bin.add(outFilter);
+        bin.add(sink);
+
+        inFilter.link(shader);
+        shader.link(outFilter);
+        outFilter.link(sink);
+
+        bin.add_pad(Gst.GhostPad.new('sink', inFilter.get_static_pad('sink')!));
+
+        this.bin = bin;
+        this.shader = shader;
+        this.sink = sink;
+    }
+
+    setEnabled(enabled: boolean): void {
+        this.shader.set_property('uniforms', `uniforms, enabled=(int)${enabled ? 1 : 0}`);
+    }
+
+    releaseSink(): Gst.Element {
+        const pad = this.sink.get_static_pad('sink')!;
+        pad.get_peer()?.unlink(pad);
+        this.bin.remove(this.sink);
+        return this.sink;
+    }
+}
 
 // playbin flags: GST_PLAY_FLAG_VIDEO (0x1) | GST_PLAY_FLAG_NATIVE_VIDEO (0x40) | GST_PLAY_FLAG_SOFT_VOLUME (0x10).
 // SOFT_VOLUME makes the volume a pipeline element (never the per-application system volume).
@@ -55,6 +121,10 @@ export class VideoSource implements Source {
         videoSize: [number, number] | null} | null = null;
     /** The target whose effect failed; not retried until the settings or monitor change. */
     private failedTarget: string | null = null;
+    /** Whether the grayscale filter is enabled. */
+    private grayscaleEnabled = false;
+    /** The grayscale bin for plain video (when ASCII is off). */
+    private grayscaleBin: GrayscaleBin | null = null;
 
     constructor(
         private readonly events: SourceEvents,
@@ -204,7 +274,12 @@ export class VideoSource implements Source {
         const at = this.currentPosition();
         this.detachSink();
         chain.releaseSink();
-        this.pipeline.set_property('video-sink', this.plainSink);
+        if (this.grayscaleEnabled) {
+            this.ensureGrayscaleBin();
+            this.pipeline.set_property('video-sink', this.grayscaleBin!.bin);
+        } else {
+            this.pipeline.set_property('video-sink', this.plainSink);
+        }
         this.restart(at);
     }
 
@@ -213,6 +288,46 @@ export class VideoSource implements Source {
         this.pipeline.set_state(Gst.State.NULL);
         // set_property() cannot take null for an object property in GJS; the property setter can.
         (this.pipeline as unknown as {video_sink: Gst.Element | null}).video_sink = null;
+    }
+
+    /** Ensure the grayscale bin exists for plain video mode. */
+    private ensureGrayscaleBin(): void {
+        if (!this.grayscaleBin) {
+            const make = (name: string) => Gst.ElementFactory.make(name, null);
+            this.grayscaleBin = new GrayscaleBin(this.plainSink, make);
+        }
+    }
+
+    /** Enable or disable the grayscale filter live. */
+    setGrayscale(enabled: boolean): void {
+        if (this.grayscaleEnabled === enabled)
+            return;
+        this.grayscaleEnabled = enabled;
+        if (this.ascii) {
+            // When ASCII is on, we need to restart the pipeline with grayscale enabled
+            const at = this.currentPosition();
+            this.detachSink();
+            if (enabled) {
+                this.ensureGrayscaleBin();
+                this.pipeline.set_property('video-sink', this.grayscaleBin!.bin);
+            } else {
+                this.pipeline.set_property('video-sink', this.ascii.chain.bin);
+            }
+            this.restart(at);
+        } else if (enabled) {
+            this.ensureGrayscaleBin();
+            const at = this.currentPosition();
+            this.detachSink();
+            this.pipeline.set_property('video-sink', this.grayscaleBin!.bin);
+            this.restart(at);
+        } else {
+            const at = this.currentPosition();
+            this.detachSink();
+            this.grayscaleBin?.releaseSink();
+            this.grayscaleBin = null;
+            this.pipeline.set_property('video-sink', this.plainSink);
+            this.restart(at);
+        }
     }
 
     private effectFailed(message: string): void {
@@ -293,6 +408,10 @@ export class VideoSource implements Source {
             this.ascii.geometry = null;
             this.ascii.videoSize = null;
             this.ascii.chain.setGeometry(null);
+        }
+        if (newClip && this.grayscaleBin) {
+            this.grayscaleBin.releaseSink();
+            this.grayscaleBin = null;
         }
         this.applyFlags();
         this.pipeline.set_property('uri', uri);

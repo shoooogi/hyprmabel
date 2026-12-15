@@ -45,6 +45,7 @@ interface DaemonConfig {
     asciiCellSize: number;
     asciiGlow: number;
     asciiDarkCharacters: boolean;
+    grayscaleEnabled: boolean;
     graphicsOffload: boolean;
     pauseOnWindows: WindowPauseMode;
     pauseInOverview: boolean;
@@ -137,6 +138,9 @@ export class MabelDaemon {
 
         // Read initial config
         const config = this.readConfig();
+
+        // Apply grayscale setting
+        this.host.setGrayscale(config.grayscaleEnabled);
 
         // Pause policy
         const pausePrefs = this.readPausePrefs(config);
@@ -255,6 +259,7 @@ export class MabelDaemon {
             muteWithOtherAudio: s.get_boolean('mute-with-other-audio'),
             muteInOverview: s.get_boolean('mute-in-overview'),
             soundAtSessionStart: s.get_boolean('sound-at-session-start'),
+            grayscaleEnabled: s.get_boolean('grayscale-enabled'),
             language: s.get_string('language'),
         };
     }
@@ -401,6 +406,11 @@ export class MabelDaemon {
             s.connect(`changed::${key}`, applyAscii);
         }
         applyAscii();
+
+        // Grayscale
+        const applyGrayscale = (): void => this.host?.setGrayscale(s.get_boolean('grayscale-enabled'));
+        s.connect('changed::grayscale-enabled', applyGrayscale);
+        applyGrayscale();
 
         // Language
         const poDir = Gio.File.new_for_path(`${LIB_DIR}/po`);
@@ -647,6 +657,12 @@ export class MabelDaemon {
                     const current = this.settings!.get_boolean('ascii-mode');
                     this.settings!.set_boolean('ascii-mode', mode === 'on' ? true : mode === 'off' ? false : !current);
                     return {success: true, output: {asciiMode: this.settings!.get_boolean('ascii-mode')}};
+                }
+                case 'grayscale': {
+                    const mode = request.args.mode as 'on' | 'off' | null;
+                    const current = this.settings!.get_boolean('grayscale-enabled');
+                    this.settings!.set_boolean('grayscale-enabled', mode === 'on' ? true : mode === 'off' ? false : !current);
+                    return {success: true, output: {grayscaleEnabled: this.settings!.get_boolean('grayscale-enabled')}};
                 }
                 case 'prefs':
                     this.launchPrefs();

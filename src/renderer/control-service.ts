@@ -12,6 +12,7 @@ export interface RendererControl {
     setOffload(enabled: boolean): void;
     setAscii(enabled: boolean, cellPx: number, glow: number, darkCharacters: boolean,
         colorMask: number, bgColor: number, maskEnabled: boolean): void;
+    setGrayscale(enabled: boolean): void;
     quit(): void;
 }
 
@@ -75,6 +76,7 @@ export async function connectControl(address: string, handler: RendererControl,
         SetOffload: (enabled: boolean) => handler.setOffload(enabled),
         SetAscii: (enabled: boolean, cellPx: number, glow: number, dark: boolean, colorMask: number, bgColor: number, maskEnabled: boolean) =>
             handler.setAscii(enabled, cellPx, glow, dark, colorMask, bgColor, maskEnabled),
+        SetGrayscale: (enabled: boolean) => handler.setGrayscale(enabled),
         Quit: () => handler.quit(),
     };
     const exported = Gio.DBusExportedObject.wrapJSObject(INTERFACE_XML, impl);

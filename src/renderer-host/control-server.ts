@@ -140,6 +140,10 @@ export class ControlServer {
         this.call('SetAscii', new GLib.Variant('(biibiub)', [enabled, cellPx, glow, darkCharacters, colorMask, bgColor, maskEnabled]));
     }
 
+    setGrayscale(enabled: boolean): void {
+        this.call('SetGrayscale', new GLib.Variant('(b)', [enabled]));
+    }
+
     quit(): void {
         this.call('Quit', null);
     }

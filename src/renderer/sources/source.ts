@@ -37,6 +37,8 @@ export interface Source {
     setVolume(linear: number): void;
     /** ASCII effect on (with what it needs to size itself) or off (null). Keeps the position and play state. */
     setAscii(target: AsciiTarget | null): void;
+    /** Grayscale filter on/off. */
+    setGrayscale(enabled: boolean): void;
     /** NULL, removes the bus watch. Idempotent. */
     dispose(): void;
 }

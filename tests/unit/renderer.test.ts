@@ -23,6 +23,7 @@ class FakeSource implements Source {
     setVolume(v: number): void { this.volumes.push(v); }
     readonly ascii: (AsciiTarget | null)[] = [];
     setAscii(t: AsciiTarget | null): void { this.ascii.push(t); }
+    setGrayscale(enabled: boolean): void { this.calls.push(`setGrayscale:${enabled}`); }
     effectFailed(message: string): void { this.events.onEffectFailed(message); }
     track(present: boolean): void { this.events.onAudioTrack(present); }
     audioLost(): void { this.events.onAudioLost('sink died'); }

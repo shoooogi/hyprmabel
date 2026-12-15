@@ -34,6 +34,9 @@ export const INTERFACE_XML = `
       <arg type="u" name="bgColor" direction="in"/>
       <arg type="b" name="maskEnabled" direction="in"/>
     </method>
+    <method name="SetGrayscale">
+      <arg type="b" name="enabled" direction="in"/>
+    </method>
     <method name="Quit"/>
     <signal name="Ready"/>
     <signal name="Decoder">

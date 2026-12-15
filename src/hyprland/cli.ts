@@ -120,6 +120,11 @@ export class MabelCLI {
         return this.sendCommand('ascii', {mode: mode ?? null});
     }
 
+    /** Set grayscale mode: 'on', 'off' or omit to toggle. */
+    async grayscale(mode?: 'on' | 'off'): Promise<CliResult> {
+        return this.sendCommand('grayscale', {mode: mode ?? null});
+    }
+
     /** Open preferences window. */
     async prefs(): Promise<CliResult> {
         return this.sendCommand('prefs', {});
@@ -179,6 +184,14 @@ export async function runCLI(args: string[]): Promise<number> {
                     result = {success: true, output: `ascii mode: ${(result.output as any).asciiMode ? 'on' : 'off'}`};
                 break;
             }
+            case 'grayscale': {
+                const arg = args[1];
+                const mode = arg === 'on' || arg === 'off' ? arg : undefined;
+                result = await cli.grayscale(mode);
+                if (result.success && result.output && typeof result.output === 'object')
+                    result = {success: true, output: `grayscale mode: ${(result.output as any).grayscaleEnabled ? 'on' : 'off'}`};
+                break;
+            }
             case 'prefs':
                 result = await cli.prefs();
                 break;
@@ -219,6 +232,7 @@ Commands:
   volume <0-100>     Set volume percentage
   mute               Toggle mute
   ascii [on|off]     Toggle ASCII art mode (or set it explicitly)
+  grayscale [on|off] Toggle black and white filter (or set it explicitly)
   prefs              Open preferences window
   quit               Stop the daemon
   help               Show this help

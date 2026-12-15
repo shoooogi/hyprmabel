@@ -64,6 +64,7 @@ export class Renderer implements RendererControl {
     private fit: FitMode = 'fill';
     private offload = true;
     private ascii: AsciiSettings | null = null;
+    private grayscaleEnabled = false;
     private soundMonitor = -1;
     private volume = 0;
     private muted = false;
@@ -110,6 +111,15 @@ export class Renderer implements RendererControl {
         this.offload = enabled;
         for (const output of this.outputs.values())
             output.window.setOffload(enabled);
+    }
+
+    setGrayscale(enabled: boolean): void {
+        if (this.quitting)
+            return;
+        this.deps.log?.(`SetGrayscale enabled=${enabled}`);
+        this.grayscaleEnabled = enabled;
+        for (const output of this.outputs.values())
+            output.source.setGrayscale(enabled);
     }
 
     seekStart(monitor: number): void {

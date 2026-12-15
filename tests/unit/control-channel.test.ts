@@ -20,6 +20,7 @@ function recorder(calls: unknown[]): RendererControl {
         setFitMode: m => calls.push(['setFitMode', m]),
         setOffload: e => calls.push(['setOffload', e]),
         setAscii: (e, c, g, d, mask, bg, enabled) => calls.push(['setAscii', e, c, g, d, mask, bg, enabled]),
+        setGrayscale: (enabled) => calls.push(['setGrayscale', enabled]),
         seekStart: m => calls.push(['seekStart', m]),
         quit: () => calls.push(['quit']),
     };
@@ -291,8 +292,9 @@ test('SetAscii reaches the renderer control', async () => {
     const svc = await connectControl(server.address, recorder(calls), () => {});
     await waitFor(() => server.connected, 2000);
     server.setAscii(true, 12, 40, false, 60, 0xA1B2C3, true);
-    await waitFor(() => calls.length === 1, 2000);
-    assertEqual(calls, [['setAscii', true, 12, 40, false, 60, 0xA1B2C3, true]]);
+    server.setGrayscale(true);
+    await waitFor(() => calls.length === 2, 2000);
+    assertEqual(calls, [['setAscii', true, 12, 40, false, 60, 0xA1B2C3, true], ['setGrayscale', true]]);
     svc.close();
     server.close();
 });

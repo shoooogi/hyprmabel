@@ -40,6 +40,17 @@ function parseAscii(argv: string[]): AsciiSettings | null | undefined {
         m[6] !== undefined ? m[6] === '1' : false) : null;
 }
 
+/** `--grayscale <0|1>`: undefined when absent, null when malformed. */
+function parseGrayscale(argv: string[]): boolean | null | undefined {
+    const i = argv.indexOf('--grayscale');
+    if (i < 0)
+        return undefined;
+    const v = argv[i + 1];
+    if (v === '1') return true;
+    if (v === '0') return false;
+    return null;
+}
+
 interface Args {
     uri: string;
     width: number;
@@ -47,6 +58,7 @@ interface Args {
     fit: FitMode;
     outDir: string;
     ascii: AsciiSettings | null;
+    grayscaleEnabled: boolean | undefined;
 }
 
 function parseArgs(argv: string[]): Args | null {
@@ -64,7 +76,10 @@ function parseArgs(argv: string[]): Args | null {
     const ascii = parseAscii(argv);
     if (ascii === null)
         return null;
-    return {uri, width, height, fit: fit as FitMode, outDir, ascii: ascii ?? null};
+    const grayscale = parseGrayscale(argv);
+    if (grayscale === null)
+        return null;
+        return {uri, width, height, fit: fit as FitMode, outDir, ascii: ascii ?? null, grayscaleEnabled: grayscale ?? false};
 }
 
 interface SpanArgs {
@@ -75,6 +90,7 @@ interface SpanArgs {
     fit: FitMode;
     outDir: string;
     ascii: AsciiSettings | null;
+    grayscaleEnabled: boolean;
 }
 
 const MAX_CANVAS_SIDE = 8192;
@@ -108,9 +124,12 @@ function parseSpanArgs(argv: string[]): SpanArgs | null {
         regions.push({x, y, w, h, uri});
     }
     const ascii = parseAscii(argv);
-    if (regions.length === 0 || ascii === null)
+    if (ascii === null)
         return null;
-    return {canvasW, canvasH, regions, fallback, fit: fit as FitMode, outDir, ascii: ascii ?? null};
+    const grayscale = parseGrayscale(argv);
+    if (grayscale === null)
+        return null;
+        return {canvasW, canvasH, regions, fallback, fit: fit as FitMode, outDir, ascii: ascii ?? null, grayscaleEnabled: grayscale ?? false};
 }
 
 /** Fail with SnapshotError if the pipeline posted an error (checked after every state change). */

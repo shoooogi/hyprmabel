@@ -72,6 +72,7 @@ const handler: RendererControl = {
     setMuted: muted => print(JSON.stringify(['setMuted', muted])),
     setOffload: enabled => print(JSON.stringify(['setOffload', enabled])),
     setAscii: (enabled, cellPx, glow, dark) => print(JSON.stringify(['setAscii', enabled, cellPx, glow, dark])),
+    setGrayscale: (enabled) => print(JSON.stringify(['setGrayscale', enabled])),
     quit: () => loop.quit(),
 };
 

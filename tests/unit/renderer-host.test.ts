@@ -58,9 +58,9 @@ test('a paused monitor is sent before the monitors and the video', async () => {
     try {
         host.setPlaying(0, false);
         host.setOutputs(one(U1));
-        await waitFor(() => (compat.procs[0]?.lines.length ?? 0) >= 7, 5000);
+        await waitFor(() => (compat.procs[0]?.lines.length ?? 0) >= 8, 5000);
         assertEqual(compat.procs[0].lines.slice(0, 8),
-            [['setPlaying', 0, false], ['setFitMode', 'fill'], ['setOffload', true], ['setAscii', false, 10, 50, false], ['setSound', -1, 0], ['setMuted', false],
+            [['setPlaying', 0, false], ['setFitMode', 'fill'], ['setOffload', true], ['setAscii', false, 10, 50, false], ['setGrayscale', false], ['setSound', -1, 0], ['setMuted', false],
                 ['setOutputs', [[0, U1, -1]]]]);
     } finally {
         await cleanup(host, compat);
@@ -104,7 +104,7 @@ test('a restarted renderer starts paused', async () => {
         await pollUntil(() => (compat.procs[1]?.lines.length ?? 0) >= 7, 5000);
         const second: FakeProc = compat.procs[1];
         assertEqual(second.lines.slice(0, 8),
-            [['setPlaying', 0, false], ['setFitMode', 'fill'], ['setOffload', true], ['setAscii', false, 10, 50, false], ['setSound', -1, 0], ['setMuted', false],
+            [['setPlaying', 0, false], ['setFitMode', 'fill'], ['setOffload', true], ['setAscii', false, 10, 50, false], ['setGrayscale', false], ['setSound', -1, 0], ['setMuted', false],
                 ['setOutputs', [[0, U1, -1]]]]);
     } finally {
         await cleanup(host, compat);
@@ -120,7 +120,7 @@ test('stop keeps the paused state for the next start', async () => {
         host.stop();
         await waitFor(() => !alive(compat.procs[0].pid), 5000);
         host.setOutputs(one(U1));
-        await waitFor(() => (compat.procs[1]?.lines.length ?? 0) >= 7, 5000);
+        await waitFor(() => (compat.procs[1]?.lines.length ?? 0) >= 8, 5000);
         assertEqual(compat.procs[1].lines[0], ['setPlaying', 0, false]);
     } finally {
         await cleanup(host, compat);
@@ -164,9 +164,9 @@ test('spawn order: paused monitors, fit mode, sound, muted, monitors, then the v
         host.setFitMode('fit');
         host.setPlaying(0, false);
         host.setOutputs(one(U1));
-        await waitFor(() => (compat.procs[0]?.lines.length ?? 0) >= 7, 5000);
-        assertEqual(names(compat.procs[0]).slice(0, 7),
-            ['setPlaying', 'setFitMode', 'setOffload', 'setAscii', 'setSound', 'setMuted', 'setOutputs']);
+        await waitFor(() => (compat.procs[0]?.lines.length ?? 0) >= 8, 5000);
+        assertEqual(names(compat.procs[0]).slice(0, 8),
+            ['setPlaying', 'setFitMode', 'setOffload', 'setAscii', 'setGrayscale', 'setSound', 'setMuted', 'setOutputs']);
         assertEqual(compat.procs[0].lines[1], ['setFitMode', 'fit']);
     } finally {
         await cleanup(host, compat);
@@ -330,9 +330,9 @@ test('spawn order: paused, fit mode, sound, muted, monitors, video', async () =>
         host.setSound(0, 0.5);
         host.setMuted(true);
         host.setOutputs(one(U1));
-        await waitFor(() => (compat.procs[0]?.lines.length ?? 0) >= 7, 5000);
+        await waitFor(() => (compat.procs[0]?.lines.length ?? 0) >= 8, 5000);
         assertEqual(compat.procs[0].lines.slice(0, 8), [['setPlaying', 0, false], ['setFitMode', 'fill'],
-            ['setOffload', true], ['setAscii', false, 10, 50, false], ['setSound', 0, 0.5], ['setMuted', true], ['setOutputs', [[0, U1, -1]]]]);
+            ['setOffload', true], ['setAscii', false, 10, 50, false], ['setGrayscale', false], ['setSound', 0, 0.5], ['setMuted', true], ['setOutputs', [[0, U1, -1]]]]);
     } finally {
         await cleanup(host, compat);
     }
@@ -476,8 +476,11 @@ test('setAscii survives a restart and goes out after setOffload, before setSound
         await pollUntil(() => compat.procs[1]?.lines.some(l => l[0] === 'setOutputs') ?? false, 5000);
         const second = names(compat.procs[1]);
         assertEqual(compat.procs[1].lines.find(l => l[0] === 'setAscii'), ['setAscii', true, 14, 30, false]);
+        // The order is: setFitMode, setOffload, setAscii, setGrayscale, setSound, setMuted, setOutputs
+        assertEqual(second.indexOf('setOffload'), second.indexOf('setFitMode') + 1);
         assertEqual(second.indexOf('setAscii'), second.indexOf('setOffload') + 1);
-        assertEqual(second.indexOf('setSound'), second.indexOf('setAscii') + 1);
+        assertEqual(second.indexOf('setGrayscale'), second.indexOf('setAscii') + 1);
+        assertEqual(second.indexOf('setSound'), second.indexOf('setGrayscale') + 1);
     } finally {
         await cleanup(host, compat);
     }

@@ -45,6 +45,7 @@ export class RendererHost {
     private offload = true;
     private asciiEnabled = false;
     private ascii: AsciiSettings = ASCII_DEFAULTS;
+    private grayscaleEnabled = false;
     private soundMonitor = -1;
     private soundVolume = 0;
     private muted = false;
@@ -169,6 +170,12 @@ export class RendererHost {
         this.sendAscii(this.server);
     }
 
+    /** Grayscale filter (black and white); remembered across restarts. */
+    setGrayscale(enabled: boolean): void {
+        this.grayscaleEnabled = enabled;
+        this.server?.setGrayscale(enabled);
+    }
+
     private sendAscii(server: ControlServer | null): void {
         server?.setAscii(this.asciiEnabled, this.ascii.cellPx, this.ascii.glow, this.ascii.darkCharacters,
             this.ascii.colorMask, this.ascii.bgColor, this.ascii.colorMaskEnabled);
@@ -238,6 +245,7 @@ export class RendererHost {
         server.setFitMode(this.fitMode);
         server.setOffload(this.offload);
         this.sendAscii(server);
+        server?.setGrayscale(this.grayscaleEnabled);
         server.setSound(this.soundMonitor, this.soundVolume);
         server.setMuted(this.muted);
         this.loadOn(server);

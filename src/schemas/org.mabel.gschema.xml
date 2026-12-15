@@ -80,6 +80,10 @@
       <default>2039583</default>
       <summary>Background color the ASCII color mask compares against, as 0xRRGGBB</summary>
     </key>
+    <key name="grayscale-enabled" type="b">
+      <default>false</default>
+      <summary>Draw the video in black and white (grayscale filter)</summary>
+    </key>
     <key name="fit-mode" enum="org.mabel.FitMode">
       <default>'fill'</default>
       <summary>How the video fills the screen (fill, fit, stretch or original size)</summary>

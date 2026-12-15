@@ -12,7 +12,9 @@ npx tsc -p tsconfig.hyprland.json
 
 # Copy renderer shaders
 mkdir -p "$OUT/renderer"
+mkdir -p "$OUT/renderer/sources"
 cp src/renderer/ascii.frag src/renderer/ascii-bloom.frag "$OUT/renderer/"
+cp src/renderer/grayscale.frag "$OUT/renderer/sources/"
 
 # Copy schemas
 mkdir -p "$OUT/schemas"
