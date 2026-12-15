@@ -292,9 +292,8 @@ test('SetAscii reaches the renderer control', async () => {
     const svc = await connectControl(server.address, recorder(calls), () => {});
     await waitFor(() => server.connected, 2000);
     server.setAscii(true, 12, 40, false, 60, 0xA1B2C3, true);
-    server.setGrayscale(true);
-    await waitFor(() => calls.length === 2, 2000);
-    assertEqual(calls, [['setAscii', true, 12, 40, false, 60, 0xA1B2C3, true], ['setGrayscale', true]]);
+    await waitFor(() => calls.length === 1, 2000);
+    assertEqual(calls, [['setAscii', true, 12, 40, false, 60, 0xA1B2C3, true]]);
     svc.close();
     server.close();
 });

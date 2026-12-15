@@ -51,19 +51,24 @@ class GrayscaleBin {
         const outFilter = Gst.ElementFactory.make('capsfilter', null)!;
         outFilter.set_property('caps', Gst.Caps.from_string('video/x-raw(memory:GLMemory),format=RGBA'));
 
+        const upload = need('glupload')!;
+        const convert = need('glcolorconvert')!;
+
         const bin = new Gst.Bin({name: 'mabel-grayscale-bin'});
-        bin.add(need('glupload')!);
-        bin.add(need('glcolorconvert')!);
+        bin.add(upload);
+        bin.add(convert);
         bin.add(inFilter);
         bin.add(shader);
         bin.add(outFilter);
         bin.add(sink);
 
+        upload.link(convert);
+        convert.link(inFilter);
         inFilter.link(shader);
         shader.link(outFilter);
         outFilter.link(sink);
 
-        bin.add_pad(Gst.GhostPad.new('sink', inFilter.get_static_pad('sink')!));
+        bin.add_pad(Gst.GhostPad.new('sink', upload.get_static_pad('sink')!));
 
         this.bin = bin;
         this.shader = shader;
