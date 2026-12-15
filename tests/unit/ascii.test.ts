@@ -71,7 +71,8 @@ test('asciiUniforms passes the cell, the bloom strength and dark as floats', () 
 
 test('asciiUniforms passes the mask and the background color', () => {
     const u = asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 50, bgColor: 0x102030, colorMaskEnabled: true});
-    for (const part of ['mask=(float)0.5', 'bgr=(float)0.062745', 'bgg=(float)0.12549', 'bgb=(float)0.188235'])
+    // New logarithmic mapping: 10^(50/20)*0.0005 = 10^2.5*0.0005 ≈ 0.158
+    for (const part of ['mask=(float)0.158', 'bgr=(float)0.062745', 'bgg=(float)0.12549', 'bgb=(float)0.188235'])
         assert(u.includes(part), `${part} in ${u}`);
     // mask off must still carry the uniforms the unmasked shader path reads
     assert(asciiUniforms({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false})
@@ -92,8 +93,8 @@ test('asciiFrameTag is empty without ASCII and differs per setting', () => {
         asciiFrameTag({cellPx: 11, glow: 50, darkCharacters: true, ...base}),
         asciiFrameTag({cellPx: 10, glow: 51, darkCharacters: true, ...base}),
         asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, ...base}),
-        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 40, bgColor: 0}),
-        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0x3366}),
+        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 40, bgColor: 0, colorMaskEnabled: false}),
+        asciiFrameTag({cellPx: 10, glow: 50, darkCharacters: false, colorMask: 0, bgColor: 0x3366, colorMaskEnabled: false}),
     ];
     assertEqual(new Set(tags).size, 6);
     assert(tags.every(t => t !== ''));

@@ -15,7 +15,7 @@ uniform float cellw;
 uniform float cellh;
 uniform float bloom;
 uniform float dark;
-uniform float mask;   // 0 = off; else cells within mask distance of bgColor are drawn as plain color
+uniform float mask;   // 0 = off; else per-channel threshold (0..1); cells where max(|R-bgr|,|G-bgg|,|B-bgb|) < mask are plain
 uniform float bgr;    // background color the mask compares against (0..1 RGB)
 uniform float bgg;
 uniform float bgb;
@@ -171,17 +171,16 @@ void main() {
     vec2 bitmap = large ? vec2(12.0, 20.0) : vec2(6.0, 10.0);
     vec2 k = floor((px - cell * cs) / cs * bitmap);
 
-    // Background-color mask: cells whose color is close to the static background keep the plain
-    // picture (the cell color itself), so only the subject becomes characters. mask = 0 disables.
-    // cutoff grows with the slider so higher settings swallow more of the background noise.
-    // Smoothstep transition (hysteresis) prevents flickering at mask edges.
+    // Background-color mask: per-channel box test instead of Euclidean distance.
+    // For a gray background (R=G=B), a box is tighter than a sphere and separates
+    // subject colors that differ in hue but have similar luminance.
+    // mask = per-channel threshold (0..1); 0 = disabled.
+    // Smoothstep band = 25% of threshold (proportional, not fixed).
     if (mask > 0.0) {
-        float dc = distance(col, vec3(bgr, bgg, bgb));
-        // Smooth transition zone of ±0.03 around threshold
-        float edge = smoothstep(mask - 0.03, mask + 0.03, dc);
+        vec3 diff = abs(col - vec3(bgr, bgg, bgb));
+        float edge = smoothstep(mask * 0.75, mask * 1.25, max(diff.r, max(diff.g, diff.b)));
         if (edge < 0.5) {
             // Plain background: output the cell color with a hint of halo, NO tone mapping
-            // (tone mapping was for glyphs to prevent clipping; plain bg wants true color).
             vec2 hp0 = clamp(px / cs, vec2(0.5), grid - 0.5) / grid;
             vec3 halo0 = texture2D(tex, vec2(0.5 + hp0.x * 0.5, hp0.y)).rgb * bloom;
             vec3 bgc = col + halo0;

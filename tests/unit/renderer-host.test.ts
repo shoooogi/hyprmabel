@@ -469,7 +469,7 @@ test('setAscii survives a restart and goes out after setOffload, before setSound
     try {
         host.setOutputs(one(U1));
         await waitFor(() => host.state === 'running', 5000);
-        host.setAscii(true, {cellPx: 14, glow: 30, darkCharacters: false, colorMask: 0, bgColor: 0});
+        host.setAscii(true, {cellPx: 14, glow: 30, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false});
         await waitFor(() => compat.procs[0].lines.filter(l => l[0] === 'setAscii').length === 2, 5000);
         assertEqual(compat.procs[0].lines.filter(l => l[0] === 'setAscii').pop(), ['setAscii', true, 14, 30, false]);
         compat.procs[0].kill();
@@ -499,7 +499,7 @@ test('a new setAscii clears effectError', async () => {
     try {
         host.setOutputs(one(U1));
         await waitFor(() => statuses.some(s => s.effectError !== ''), 5000);
-        host.setAscii(false, {cellPx: 10, glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0});
+        host.setAscii(false, {cellPx: 10, glow: 50, darkCharacters: true, colorMask: 0, bgColor: 0, colorMaskEnabled: false});
         assertEqual(statuses.at(-1)?.effectError, '');
     } finally {
         await cleanup(host, compat);

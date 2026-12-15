@@ -90,12 +90,14 @@ export function asciiGeometry(fit: FitMode, videoW: number, videoH: number, monW
 
 /**
  * GstStructure text for the glshader `uniforms` property. The bloom strength is glow * 9 / 1000 (50 → 0.45); written
- * that way because 0.009 * glow is not exact in binary floating point. The mask uniforms: `mask` is 0..1 (the user
- * slider divided by 100, so mask=0 = off, mask=1 = most background stays plain), `bgr`/`bgg`/`bgb` the background
- * color the mask compares to. `maskEnabled` is 1 when the mask feature is turned on.
+ * that way because 0.009 * glow is not exact in binary floating point. The mask uniforms: `mask` is the per-channel
+ * threshold (0..1); logarithmic mapping from slider (0..100) puts the useful 0.5-5 RGB level range in the middle.
+ * `maskEnabled` is 1 when the mask feature is turned on.
  */
 export function asciiUniforms(s: AsciiSettings): string {
-    const maskEnabled = s.colorMaskEnabled ? (s.colorMask / 100) : 0;
+    const maskEnabled = s.colorMaskEnabled
+        ? Math.pow(10, s.colorMask / 20) * 0.0005
+        : 0;
     const r = (s.bgColor >> 16 & 255) / 255;
     const g = (s.bgColor >> 8 & 255) / 255;
     const b = (s.bgColor & 255) / 255;

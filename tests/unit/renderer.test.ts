@@ -467,7 +467,7 @@ test('setAscii reaches every output with its own monitor size', () => {
     const f = fakes(); const r = new Renderer(f.deps);
     r.setOutputs(out([0, 1], 'file:///v.webm'));
     f.windows[0].size(1920, 1080); f.windows[1].size(1280, 1024);
-    r.setAscii(true, 12, 40, false, 0, 0);
+    r.setAscii(true, 12, 40, false, 0, 0, false);
     assertEqual(JSON.stringify(lastAscii(f.sources[0])),
         JSON.stringify({settings: {cellPx: 12, glow: 40, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false}, monitorW: 1920, monitorH: 1080, fit: 'fill'}));
     assertEqual(JSON.stringify(lastAscii(f.sources[1])),
@@ -476,7 +476,7 @@ test('setAscii reaches every output with its own monitor size', () => {
 
 test('no ASCII target before the monitor size is known', () => {
     const f = fakes(); const r = new Renderer(f.deps);
-    r.setAscii(true, 10, 50, true, 0, 0);
+    r.setAscii(true, 10, 50, true, 0, 0, false);
     r.setOutputs(out([0], 'file:///v.webm'));
     assert(f.sources[0].ascii.every(t => t === null), JSON.stringify(f.sources[0].ascii));
     f.windows[0].size(2560, 1440);
@@ -487,7 +487,7 @@ test('no ASCII target before the monitor size is known', () => {
 test('setFitMode resends the ASCII target', () => {
     const f = fakes(); const r = new Renderer(f.deps);
     r.setOutputs(out([0], 'file:///v.webm')); f.windows[0].size(1920, 1080);
-    r.setAscii(true, 10, 50, true, 0, 0);
+    r.setAscii(true, 10, 50, true, 0, 0, false);
     r.setFitMode('fit');
     assertEqual(lastAscii(f.sources[0])?.fit, 'fit');
 });
@@ -495,14 +495,14 @@ test('setFitMode resends the ASCII target', () => {
 test('disabling ASCII sends null', () => {
     const f = fakes(); const r = new Renderer(f.deps);
     r.setOutputs(out([0], 'file:///v.webm')); f.windows[0].size(1920, 1080);
-    r.setAscii(true, 10, 50, true, 0, 0);
-    r.setAscii(false, 10, 50, true, 0, 0);
+    r.setAscii(true, 10, 50, true, 0, 0, false);
+    r.setAscii(false, 10, 50, true, 0, 0, false);
     assertEqual(lastAscii(f.sources[0]), null);
 });
 
 test('an output created after setAscii starts in ASCII once its monitor size arrives', () => {
     const f = fakes(); const r = new Renderer(f.deps);
-    r.setAscii(true, 10, 50, true, 0, 0);
+    r.setAscii(true, 10, 50, true, 0, 0, false);
     r.setOutputs(out([0], 'file:///v.webm'));
     f.windows[0].size(1920, 1080);
     assertEqual(lastAscii(f.sources[0])?.settings.cellPx, 10);
@@ -511,7 +511,7 @@ test('an output created after setAscii starts in ASCII once its monitor size arr
 test('ASCII effect failure keeps the output', () => {
     const f = fakes(); const r = new Renderer(f.deps);
     r.setOutputs(out([0], 'file:///v.webm')); f.windows[0].size(1920, 1080);
-    r.setAscii(true, 10, 50, true, 0, 0);
+    r.setAscii(true, 10, 50, true, 0, 0, false);
     f.sources[0].effectFailed('no glshader');
     assertEqual(JSON.stringify(f.effectFailed), JSON.stringify([[0, 'no glshader']]));
     assertEqual(f.outputFailed.length, 0);
@@ -522,7 +522,7 @@ test('ASCII effect failure keeps the output', () => {
 test('setAscii normalizes and logs', () => {
     const f = fakes(); const r = new Renderer(f.deps);
     r.setOutputs(out([0], 'file:///v.webm')); f.windows[0].size(1920, 1080);
-    r.setAscii(true, 100, 999, false, 150, 0x1A2B3C);
+    r.setAscii(true, 100, 999, false, 150, 0x1A2B3C, false);
     assertEqual(JSON.stringify(lastAscii(f.sources[0])?.settings), JSON.stringify({cellPx: 32, glow: 100, darkCharacters: false, colorMask: 100, bgColor: 0x1A2B3C, colorMaskEnabled: false}));
     assert(f.logs.includes('SetAscii enabled=true cell=32 glow=100 dark=false mask=100 bg=1a2b3c'), f.logs.join('\n'));
 });
@@ -530,7 +530,7 @@ test('setAscii normalizes and logs', () => {
 test('setOffload still reaches the windows with ASCII on', () => {
     const f = fakes(); const r = new Renderer(f.deps);
     r.setOutputs(out([0], 'file:///v.webm')); f.windows[0].size(1920, 1080);
-    r.setAscii(true, 10, 50, true, 0, 0);
+    r.setAscii(true, 10, 50, true, 0, 0, false);
     r.setOffload(false);
     assertEqual(f.windows[0].offload, false);
 });
