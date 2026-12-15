@@ -471,11 +471,11 @@ test('setAscii survives a restart and goes out after setOffload, before setSound
         await waitFor(() => host.state === 'running', 5000);
         host.setAscii(true, {cellPx: 14, glow: 30, darkCharacters: false, colorMask: 0, bgColor: 0, colorMaskEnabled: false});
         await waitFor(() => compat.procs[0].lines.filter(l => l[0] === 'setAscii').length === 2, 5000);
-        assertEqual(compat.procs[0].lines.filter(l => l[0] === 'setAscii').pop(), ['setAscii', true, 14, 30, false, 0, 0, false]);
+        assertEqual(compat.procs[0].lines.filter(l => l[0] === 'setAscii').pop(), ['setAscii', true, 14, 30, false]);
         compat.procs[0].kill();
         await pollUntil(() => compat.procs[1]?.lines.some(l => l[0] === 'setOutputs') ?? false, 5000);
         const second = names(compat.procs[1]);
-        assertEqual(compat.procs[1].lines.find(l => l[0] === 'setAscii'), ['setAscii', true, 14, 30, false, 0, 0, false]);
+        assertEqual(compat.procs[1].lines.find(l => l[0] === 'setAscii'), ['setAscii', true, 14, 30, false]);
         assertEqual(second.indexOf('setAscii'), second.indexOf('setOffload') + 1);
         assertEqual(second.indexOf('setGrayscale'), second.indexOf('setAscii') + 1);
         assertEqual(second.indexOf('setSound'), second.indexOf('setGrayscale') + 1);

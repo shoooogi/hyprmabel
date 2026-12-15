@@ -331,6 +331,8 @@ export class Renderer implements RendererControl {
         this.outputs.set(monitor, output);
         if (this.ascii)
             this.sendAscii(output);
+        if (this.grayscaleEnabled)
+            source.setGrayscale(true);
         fader.jump(0);
         if (monitor === this.soundMonitor) {
             output.audioOn = true;

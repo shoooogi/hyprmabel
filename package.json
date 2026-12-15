@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "build": "tools/build-hyprland.sh",
-    "build:test": "tsc -p tsconfig.test.json && cp src/renderer/ascii.frag src/renderer/ascii-bloom.frag build/test/src/renderer/",
+    "build:test": "tsc -p tsconfig.test.json && cp src/renderer/ascii.frag src/renderer/ascii-bloom.frag src/renderer/grayscale.frag build/test/src/renderer/",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "lint": "eslint .",
     "install:hyprland": "tools/install-hyprland.sh"

@@ -240,3 +240,37 @@ test('two cell size changes in a row size the chain for the last one', async () 
     assertEqual([seen.errors.length, seen.effect.length], [0, 0]);
     s.dispose();
 });
+
+test('toggling grayscale and ASCII in every order keeps the video playing', async () => {
+    if (!glAvailable())
+        return;
+    const seen = fresh();
+    const s = new VideoSource(events(seen), fakeSink);
+    s.load(clipUri);
+    s.play();
+    await waitFor(() => positionMs(s) > 200, 5000);
+    const stillPlaying = async (): Promise<void> => {
+        const at = positionMs(s);
+        // A rebuild passes through PAUSED while prerolling; position advancing (or wrapping at EOS) in PLAYING is the sign it survived.
+        await waitFor(() => stateOf(s) === Gst.State.PLAYING && (positionMs(s) > at + 100 || positionMs(s) < at), 8000);
+    };
+    s.setGrayscale(true);
+    await stillPlaying();
+    s.setGrayscale(false);
+    await stillPlaying();
+    s.setGrayscale(true);
+    await stillPlaying();
+    s.setAscii(target());
+    await waitFor(() => outSize(s) === '128x96', 5000);
+    await stillPlaying();
+    s.setGrayscale(false);
+    await stillPlaying();
+    s.setGrayscale(true);
+    await stillPlaying();
+    s.setAscii(null);
+    await stillPlaying();
+    s.setGrayscale(false);
+    await stillPlaying();
+    assertEqual([seen.errors.length, seen.effect.length], [0, 0]);
+    s.dispose();
+});
