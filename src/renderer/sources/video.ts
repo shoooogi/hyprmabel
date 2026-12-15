@@ -253,9 +253,12 @@ export class VideoSource implements Source {
                 // Built around the real sink, so it must leave the playbin first (NULL, then unset).
                 this.detachSink();
                 // When grayscale is enabled, wrap it with GrayscaleBin first, then AsciiBin
-                const innerSink = this.grayscaleEnabled
-                    ? (this.ensureGrayscaleBin(), this.grayscaleBin!.bin)
-                    : this.plainSink;
+                let innerSink: Gst.Element = this.plainSink;
+                if (this.grayscaleEnabled) {
+                    this.ensureGrayscaleBin();
+                    this.grayscaleBin!.setEnabled(true);
+                    innerSink = this.grayscaleBin!.bin;
+                }
                 chain = this.asciiBinFactory(innerSink);
             } catch (e) {
                 this.pipeline.set_property('video-sink', this.plainSink);
@@ -318,6 +321,7 @@ export class VideoSource implements Source {
         if (this.grayscaleEnabled === enabled)
             return;
         this.grayscaleEnabled = enabled;
+        log.info(`setGrayscale enabled=${enabled} ascii=${this.ascii ? 'on' : 'off'}`);
         if (this.ascii) {
             // When ASCII is on, rebuild the chain with/without grayscale
             // Chain: playbin -> AsciiBin -> (GrayscaleBin if enabled) -> plainSink
@@ -329,10 +333,14 @@ export class VideoSource implements Source {
             this.ascii = null;
             if (enabled) {
                 this.ensureGrayscaleBin();
+                log.info(`grayscale: created GrayscaleBin, enabling...`);
+                this.grayscaleBin!.setEnabled(true);
+                log.info(`grayscale: enabled, creating new AsciiBin...`);
                 const newChain = this.asciiBinFactory(this.grayscaleBin!.bin);
                 newChain.setUniforms(target.settings);
                 this.ascii = {chain: newChain, target, geometry: null, videoSize: null};
                 this.pipeline.set_property('video-sink', newChain.bin);
+                log.info(`grayscale enabled with ASCII: chain rebuilt`);
             } else {
                 const newChain = this.asciiBinFactory(this.plainSink);
                 newChain.setUniforms(target.settings);
