@@ -161,7 +161,7 @@ function videoPage(settings: Gio.Settings, handlers: number[], narrow: Array<(bp
     // Sensitivity slider (only active when mask is enabled)
     colorMask.add_row(adaptiveRow(_('Sensitivity'), endLabeledSlider(settings, 'ascii-color-mask', 1, 100,
         _('Subtle'), _('Everything but the background')), narrow).row);
-    const bgEntry = new Adw.EntryRow({title: _('Background color (hex, e.g. 1a2b3c)')});
+    const bgEntry = new Adw.EntryRow({title: _('Background color (hex, e.g. 1f1f1f)')});
     colorMask.add_row(bgEntry);
     // shortcut: hex text entry instead of a color picker; upgrade if users ask for an eyedropper
     const syncEntry = (): void => {
